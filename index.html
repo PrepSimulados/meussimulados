@@ -767,7 +767,7 @@ ERRADO</textarea>
             <div class="text-2xl font-extrabold text-white mt-1">6 Meses</div>
             <p class="text-xs text-slate-400 mt-1">Ideal para editais em andamento e reta final.</p>
           </div>
-          <a id="linkYampi6m" href="#" target="_blank" rel="noopener" onclick="handleCheckoutClick(event, '6 Meses')"
+          <a id="linkYampi6m" href="#" target="_blank" rel="noopener noreferrer" onclick="handleCheckoutClick(event, '6 Meses')"
             class="w-full text-center py-2.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white transition">
             Assinar 6 Meses
           </a>
@@ -779,7 +779,7 @@ ERRADO</textarea>
             <div class="text-2xl font-extrabold text-white mt-1">12 Meses</div>
             <p class="text-xs text-slate-400 mt-1">Ciclo completo de preparação + atualizações contínuas.</p>
           </div>
-          <a id="linkYampi12m" href="#" target="_blank" rel="noopener" onclick="handleCheckoutClick(event, '12 Meses')"
+          <a id="linkYampi12m" href="#" target="_blank" rel="noopener noreferrer" onclick="handleCheckoutClick(event, '12 Meses')"
             class="w-full text-center py-2.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
             Assinar 12 Meses
           </a>
@@ -1099,6 +1099,25 @@ ERRADO</textarea>
       heartbeatTimer: null
     };
 
+    function normalizeUrlClient(raw) {
+      const val = String(raw || '').trim();
+      if (!val || val === '#') return '#';
+      if (/^https?:\/\//i.test(val)) return val;
+      return 'https://' + val.replace(/^\/+/, '');
+    }
+
+    function normalizeTrackObjectClient(t) {
+      const c6 = normalizeUrlClient(t.checkout6m || t.checkout_6m || t.yampi6m || t.yampi_6m || '#');
+      const c12 = normalizeUrlClient(t.checkout12m || t.checkout_12m || t.yampi12m || t.yampi_12m || '#');
+      return {
+        ...t,
+        checkout6m: c6,
+        checkout12m: c12,
+        yampi6m: c6,
+        yampi12m: c12
+      };
+    }
+
     function getOrCreateDeviceId() {
       let id = localStorage.getItem('ps_device_id');
       if (!id) {
@@ -1191,6 +1210,7 @@ ERRADO</textarea>
     // ==================== INICIALIZAÇÃO ====================
     document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('currentDeviceLabel').textContent = state.deviceId;
+      state.tracks = state.tracks.map(normalizeTrackObjectClient);
 
       const params = new URLSearchParams(window.location.search);
       if (params.get('admin') === ADMIN_SECRET) {
@@ -1247,10 +1267,10 @@ ERRADO</textarea>
     async function loadTracksFromBackend() {
       const statusEl = document.getElementById('tracksStatusText');
       try {
-        const res = await fetch(`${SCRIPT_URL}?action=config&_=${Date.now()}`);
+        const res = await fetch(`${SCRIPT_URL}?action=config&_=${Date.now()}`, { cache: 'no-store' });
         const data = await res.json();
         if (data && data.success && Array.isArray(data.tracks) && data.tracks.length > 0) {
-          state.tracks = data.tracks;
+          state.tracks = data.tracks.map(normalizeTrackObjectClient);
           statusEl.textContent = `Sincronizado com a planilha • ${state.tracks.length} trilhas`;
           return;
         }
@@ -1369,14 +1389,14 @@ ERRADO</textarea>
       const pBtn = document.getElementById('bonusBannerPdfBtn');
 
       if (cfg.videoUrl) {
-        vBtn.href = cfg.videoUrl;
+        vBtn.href = normalizeUrlClient(cfg.videoUrl);
         vBtn.classList.remove('hidden');
       } else {
         vBtn.classList.add('hidden');
       }
 
       if (cfg.materialUrl) {
-        pBtn.href = cfg.materialUrl;
+        pBtn.href = normalizeUrlClient(cfg.materialUrl);
         pBtn.classList.remove('hidden');
       } else {
         pBtn.classList.add('hidden');
@@ -1385,7 +1405,7 @@ ERRADO</textarea>
       banner.classList.remove('hidden');
     }
 
-    // ==================== VITRINE DE TRILHAS ====================
+    // ==================== VITRINE DE TRILHAS & PLANOS YAMPI ====================
     function focusIndividualTracksSelection() {
       goHome();
       const firstIndividual = state.tracks.find(t => t.id !== 'PASSAPORTE_ELITE');
@@ -1470,18 +1490,54 @@ ERRADO</textarea>
       });
     }
 
+    function findCheckoutLink(track, periodKey) {
+      const candidates = [];
+      if (track) {
+        candidates.push(
+          periodKey === '6m'
+            ? (track.checkout6m || track.checkout_6m || track.yampi6m || track.yampi_6m)
+            : (track.checkout12m || track.checkout_12m || track.yampi12m || track.yampi_12m)
+        );
+      }
+      const elite = state.tracks.find(t => t.id === 'PASSAPORTE_ELITE');
+      if (elite) {
+        candidates.push(
+          periodKey === '6m'
+            ? (elite.checkout6m || elite.checkout_6m || elite.yampi6m)
+            : (elite.checkout12m || elite.checkout_12m || elite.yampi12m)
+        );
+      }
+      for (const t of state.tracks) {
+        candidates.push(
+          periodKey === '6m'
+            ? (t.checkout6m || t.checkout_6m || t.yampi6m)
+            : (t.checkout12m || t.checkout_12m || t.yampi12m)
+        );
+      }
+
+      for (const raw of candidates) {
+        const norm = normalizeUrlClient(raw);
+        if (norm && norm !== '#') return norm;
+      }
+      return '#';
+    }
+
     function openPlansForTrack(trackId) {
-      const track = state.tracks.find(t => t.id === trackId) || state.tracks[0];
+      const track = (trackId && state.tracks.find(t => t.id === trackId)) || state.activeTrack || state.tracks[0];
       document.getElementById('planModalTitle').textContent = `Acesso — ${track ? track.name : 'PrepSimulados'}`;
       document.getElementById('planModalDesc').textContent = track && track.highlights && track.highlights.length
         ? `Foco em: ${track.highlights.join(' • ')}. Escolha o ciclo semestral (6 meses) ou anual (12 meses).`
         : 'Escolha o plano semestral (6 meses) ou anual (12 meses).';
 
-      const l6 = (track && track.checkout6m && track.checkout6m !== '#') ? track.checkout6m : '#';
-      const l12 = (track && track.checkout12m && track.checkout12m !== '#') ? track.checkout12m : '#';
+      const l6 = findCheckoutLink(track, '6m');
+      const l12 = findCheckoutLink(track, '12m');
 
-      document.getElementById('linkYampi6m').href = l6;
-      document.getElementById('linkYampi12m').href = l12;
+      const a6 = document.getElementById('linkYampi6m');
+      const a12 = document.getElementById('linkYampi12m');
+
+      a6.href = l6;
+      a12.href = l12;
+
       openModal('plansModal');
     }
 
@@ -1490,11 +1546,14 @@ ERRADO</textarea>
     }
 
     function handleCheckoutClick(e, planLabel) {
-      const href = e.currentTarget.getAttribute('href');
-      if (!href || href === '#') {
+      const rawHref = (e.currentTarget.getAttribute('href') || '').trim();
+      const normalized = normalizeUrlClient(rawHref);
+      if (!normalized || normalized === '#') {
         e.preventDefault();
-        showToast(`Link da Yampi (${planLabel}) ainda não configurado. Cadastre na Yampi e cole no Painel Admin!`, true);
+        showToast(`Link da Yampi (${planLabel}) ainda não encontrado na planilha TRILHAS. Confira as colunas checkout_6m / checkout_12m ou cadastre no Painel Admin!`, true);
+        return;
       }
+      e.currentTarget.setAttribute('href', normalized);
     }
 
     // ==================== SIMULADO + FILTROS ====================
@@ -1650,7 +1709,7 @@ ERRADO</textarea>
 
       let list = [];
       try {
-        const res = await fetch(`${SCRIPT_URL}?action=list&track=${encodeURIComponent(track.id)}&_=${Date.now()}`);
+        const res = await fetch(`${SCRIPT_URL}?action=list&track=${encodeURIComponent(track.id)}&_=${Date.now()}`, { cache: 'no-store' });
         const data = await res.json();
         if (Array.isArray(data) && data.length > 0) list = data;
       } catch (_) {}
@@ -2043,7 +2102,7 @@ ERRADO</textarea>
       const key = getStudentKey();
       if (!key) return;
       try {
-        const res = await fetch(`${SCRIPT_URL}?action=student_stats&studentKey=${encodeURIComponent(key)}&_=${Date.now()}`);
+        const res = await fetch(`${SCRIPT_URL}?action=student_stats&studentKey=${encodeURIComponent(key)}&_=${Date.now()}`, { cache: 'no-store' });
         const data = await res.json();
         if (data && data.success && Array.isArray(data.items)) {
           const map = new Map();
@@ -2786,7 +2845,7 @@ ERRADO</textarea>
 
       try {
         const url = `${SCRIPT_URL}?action=validate&email=${encodeURIComponent(email)}&cpf=${encodeURIComponent(cpf)}&deviceId=${encodeURIComponent(state.deviceId)}&_=${Date.now()}`;
-        const res = await fetch(url);
+        const res = await fetch(url, { cache: 'no-store' });
         const data = await res.json();
 
         if (data && data.allowed) {
@@ -2872,7 +2931,7 @@ ERRADO</textarea>
               ${t.statusBadge ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">${escapeHtml(t.statusBadge)}</span>` : ''}
             </div>
             <p class="text-[11px] text-emerald-300">Destaques: ${(t.highlights || []).join(', ') || '—'}</p>
-            <p class="text-[11px] text-slate-400">6m: ${escapeHtml(t.checkout6m || '#')} • 12m: ${escapeHtml(t.checkout12m || '#')}</p>
+            <p class="text-[11px] text-slate-400">6m: ${escapeHtml(normalizeUrlClient(t.checkout6m))} • 12m: ${escapeHtml(normalizeUrlClient(t.checkout12m))}</p>
           </div>
           <button onclick='editTrackInForm(${JSON.stringify(t.id)})'
             class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 shrink-0">
@@ -2891,8 +2950,8 @@ ERRADO</textarea>
       document.getElementById('trkBadge').value = t.statusBadge || '';
       document.getElementById('trkOtherRoles').value = t.otherRoles || '';
       document.getElementById('trkDesc').value = t.description || '';
-      document.getElementById('trkYampi6').value = t.checkout6m || '';
-      document.getElementById('trkYampi12').value = t.checkout12m || '';
+      document.getElementById('trkYampi6').value = t.checkout6m && t.checkout6m !== '#' ? t.checkout6m : '';
+      document.getElementById('trkYampi12').value = t.checkout12m && t.checkout12m !== '#' ? t.checkout12m : '';
       switchAdminTab('tracks');
       showToast(`Editando "${t.name}"`);
     }
@@ -2904,7 +2963,7 @@ ERRADO</textarea>
 
     async function handleSaveTrack(e) {
       e.preventDefault();
-      const trackObj = {
+      const trackObj = normalizeTrackObjectClient({
         id: document.getElementById('trkId').value.trim(),
         name: document.getElementById('trkName').value.trim(),
         highlights: document.getElementById('trkHighlights').value.trim(),
@@ -2913,7 +2972,7 @@ ERRADO</textarea>
         description: document.getElementById('trkDesc').value.trim(),
         checkout6m: document.getElementById('trkYampi6').value.trim() || '#',
         checkout12m: document.getElementById('trkYampi12').value.trim() || '#'
-      };
+      });
 
       try {
         const res = await fetch(SCRIPT_URL, {
@@ -2922,10 +2981,11 @@ ERRADO</textarea>
           body: JSON.stringify({ action: 'save_track', track: trackObj })
         });
         const data = await res.json();
-        if (data && data.success && data.track) {
-          const idx = state.tracks.findIndex(x => x.id === data.track.id);
-          if (idx >= 0) state.tracks[idx] = data.track;
-          else state.tracks.push(data.track);
+        if (data && data.success) {
+          const saved = normalizeTrackObjectClient(data.track || trackObj);
+          const idx = state.tracks.findIndex(x => x.id === saved.id);
+          if (idx >= 0) state.tracks[idx] = saved;
+          else state.tracks.push(saved);
           renderTracksGrid();
           renderAdminTracks();
           populateTrackSelects();
