@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PrepSimulados — Banco de Questões & Painel do Aluno</title>
+  <title>PrepSimulados — Banco de Questões & CRM de Estudos</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
@@ -70,7 +70,7 @@
       <div class="flex items-center gap-2 flex-wrap">
         <button onclick="openCrmView()" id="btnOpenCrm"
           class="px-3.5 py-2 rounded-lg text-xs font-bold bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 transition">
-          📊 Meu Desempenho
+          📊 CRM de Estudos
         </button>
         <button onclick="openStudentModal()" id="btnStudentAccess"
           class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition">
@@ -94,7 +94,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-xl font-bold text-amber-300">⚙️ Central Administrativa — PrepSimulados</h2>
-          <p class="text-xs text-slate-400">Gerencie trilhas, múltiplos destaques, links da Yampi, reset de dispositivos e questões.</p>
+          <p class="text-xs text-slate-400">Gerencie trilhas, questões (manual ou JSON), bônus semanal e reset de dispositivos.</p>
         </div>
         <button onclick="syncAllQuestionsToSheet()" id="btnSyncCloud"
           class="px-4 py-2 rounded-lg text-xs font-bold bg-sky-500 hover:bg-sky-400 text-slate-950 transition">
@@ -109,11 +109,15 @@
         </button>
         <button onclick="switchAdminTab('questions')" id="tabAdminQuestions"
           class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">
-          Criar / Importar Questões
+          Criar / Importar Questões (JSON)
+        </button>
+        <button onclick="switchAdminTab('bonus')" id="tabAdminBonus"
+          class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">
+          🎁 Bônus Semanal (Pendente)
         </button>
         <button onclick="switchAdminTab('students')" id="tabAdminStudents"
           class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">
-          Reset de Dispositivo (Anti-Rateio)
+          Reset de Dispositivo
         </button>
       </div>
 
@@ -191,7 +195,7 @@
         </div>
       </div>
 
-      <!-- ADMIN TAB 2: QUESTÕES -->
+      <!-- ADMIN TAB 2: QUESTÕES (MANUAL + IMPORTAÇÃO JSON) -->
       <div id="adminTabQuestions" class="hidden grid-cols-1 lg:grid-cols-2 gap-6">
         <form onsubmit="handleCreateQuestion(event)" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-3">
           <h3 class="font-bold text-white text-sm">Adicionar Questão Manual</h3>
@@ -265,12 +269,18 @@ ERRADO</textarea>
         </form>
 
         <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-3">
-          <h3 class="font-bold text-white text-sm">Importar / Exportar JSON</h3>
-          <textarea id="jsonImportArea" rows="9" placeholder='Cole aqui um array JSON de questões...'
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h3 class="font-bold text-white text-sm">Importar / Exportar Questões via JSON</h3>
+            <span class="text-[11px] text-slate-400">Envia direto para a planilha ao importar</span>
+          </div>
+          <p class="text-[11px] text-slate-400">
+            Campos suportados: <code class="text-emerald-300">track</code> (ou <code class="text-emerald-300">tracks</code>), <code class="text-emerald-300">discipline</code>, <code class="text-emerald-300">topic</code>, <code class="text-emerald-300">role</code>, <code class="text-emerald-300">statement</code>, <code class="text-emerald-300">options</code>, <code class="text-emerald-300">correctAnswerIndex</code>, <code class="text-emerald-300">lawArticles</code>, <code class="text-emerald-300">explanation</code>.
+          </p>
+          <textarea id="jsonImportArea" rows="9" placeholder='Cole aqui o array JSON de questões...'
             class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white font-mono"></textarea>
           <div class="flex gap-2 flex-wrap">
             <button onclick="handleImportJson()" class="px-4 py-2 rounded-xl text-xs font-bold bg-sky-500 hover:bg-sky-400 text-slate-950">
-              Importar JSON
+              Importar & Enviar para Planilha
             </button>
             <button onclick="handleExportJson()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">
               Exportar JSON Atual
@@ -279,10 +289,93 @@ ERRADO</textarea>
         </div>
       </div>
 
-      <!-- ADMIN TAB 3: RESET DE DISPOSITIVO -->
+      <!-- ADMIN TAB 3: BÔNUS SEMANAL (OCULTO PARA ASSINANTES ATÉ ATIVAR) -->
+      <div id="adminTabBonus" class="hidden grid-cols-1 lg:grid-cols-12 gap-6">
+        <form onsubmit="handleSaveWeeklyBonus(event)" class="lg:col-span-6 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h3 class="font-bold text-white text-sm">🎁 Configurar Bônus Semanal por Trilha</h3>
+            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+              Pendente de Ativação
+            </span>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] text-slate-300 space-y-1">
+            <p class="font-bold text-amber-300">Como publicar quando estiver pronto:</p>
+            <p>1. Suba o PDF no <strong>Google Drive</strong> → <em>Compartilhar → Configurações</em> → desmarque <strong>"Permitir que espectadores baixem, imprimam e copiem"</strong>.</p>
+            <p>2. Poste a aula no <strong>YouTube</strong> (como <em>Não listado</em>) e cole os links abaixo.</p>
+            <p>3. Enquanto estiver <strong>Oculto</strong>, nenhum assinante vê este módulo. Na troca da semana, basta substituir os links ou ocultar novamente.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Trilha *</label>
+              <select id="bonusTrackSelect" onchange="loadBonusFormForTrack()"
+                class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Status para Assinantes</label>
+              <select id="bonusStatusSelect"
+                class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white">
+                <option value="HIDDEN">🔒 Oculto (Pendente de Ativação)</option>
+                <option value="ACTIVE">🟢 Ativo para Assinantes da Trilha</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Disciplina da Semana</label>
+              <input id="bonusDiscipline" type="text" placeholder="Ex: DIREITO CONSTITUCIONAL"
+                class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Assunto / Título do Bônus</label>
+              <input id="bonusTitle" type="text" placeholder="Ex: Aula Bônus — Controle de Constitucionalidade"
+                class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Link da Aula (YouTube Não Listado)</label>
+            <input id="bonusVideoUrl" type="url" placeholder="https://www.youtube.com/watch?v=..."
+              class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white" />
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Link do Material de Apoio (PDF no Drive sem download ou página HTML)</label>
+            <input id="bonusMaterialUrl" type="url" placeholder="https://drive.google.com/file/d/.../preview"
+              class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white" />
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Aviso de Validade / Observação</label>
+            <input id="bonusValidityNote" type="text" placeholder="Ex: Disponível até domingo • Substituído na próxima aula"
+              class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white" />
+          </div>
+
+          <div class="flex gap-2 pt-1">
+            <button type="submit"
+              class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+              Salvar Configuração do Bônus
+            </button>
+            <button type="button" onclick="deactivateWeeklyBonus()"
+              class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300">
+              Encerrar / Ocultar Semana
+            </button>
+          </div>
+        </form>
+
+        <div class="lg:col-span-6 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <h3 class="font-bold text-white text-sm">Status do Bônus Semanal por Trilha</h3>
+          <p class="text-xs text-slate-400">Visão geral do que está pendente/oculto ou ativo em cada trilha.</p>
+          <div id="adminBonusSummaryList" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <!-- ADMIN TAB 4: RESET DE DISPOSITIVO -->
       <div id="adminTabStudents" class="hidden max-w-xl bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-3">
-        <h3 class="font-bold text-white text-sm">Resetar Dispositivos Vinculados (Anti-Rateio)</h3>
-        <p class="text-xs text-slate-400">Informe o e-mail ou CPF do aluno para limpar os aparelhos vinculados (limite padrão de até 3 dispositivos por aluno).</p>
+        <h3 class="font-bold text-white text-sm">Resetar Dispositivos Vinculados</h3>
+        <p class="text-xs text-slate-400">Informe o e-mail ou CPF do aluno para limpar o histórico de dispositivos vinculados na planilha.</p>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <input id="resetEmail" type="email" placeholder="E-mail do aluno"
             class="px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white" />
@@ -310,7 +403,7 @@ ERRADO</textarea>
             Escolha sua trilha de preparação
           </h1>
           <p class="text-sm text-slate-400 mt-1">
-            Teste gratuitamente com <strong class="text-slate-200">5 questões fixas de disciplinas variadas por trilha</strong> e acompanhe sua evolução no painel individual.
+            Teste gratuitamente com <strong class="text-slate-200">5 questões fixas de disciplinas variadas por trilha</strong> e acompanhe sua evolução no CRM de Estudos integrado.
           </p>
         </div>
         <div id="tracksStatusText" class="text-xs text-slate-400">Carregando trilhas...</div>
@@ -359,123 +452,296 @@ ERRADO</textarea>
         </div>
       </div>
 
+      <!-- BÔNUS DA SEMANA (SÓ EXIBE SE ESTIVER ATIVO NO ADMIN E PARA ALUNO DA TRILHA) -->
+      <div id="weeklyBonusBanner" class="hidden bg-gradient-to-r from-indigo-950/90 via-slate-900 to-emerald-950/60 border border-indigo-500/40 rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">
+              🎁 Bônus da Semana
+            </span>
+            <span id="bonusBannerDisc" class="text-xs font-bold text-emerald-300"></span>
+          </div>
+          <h3 id="bonusBannerTitle" class="text-base font-extrabold text-white"></h3>
+          <p id="bonusBannerNote" class="text-xs text-slate-400"></p>
+        </div>
+        <div class="flex items-center gap-2.5 flex-wrap shrink-0">
+          <a id="bonusBannerVideoBtn" href="#" target="_blank" rel="noopener"
+            class="hidden px-4 py-2.5 rounded-xl text-xs font-bold bg-rose-500 hover:bg-rose-400 text-white transition">
+            ▶ Assistir Aula Bônus
+          </a>
+          <a id="bonusBannerPdfBtn" href="#" target="_blank" rel="noopener"
+            class="hidden px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+            📄 Abrir Material de Apoio
+          </a>
+        </div>
+      </div>
+
       <div id="questionsContainer" class="space-y-5"></div>
     </section>
 
-    <!-- VIEW 3: CRM DE DESEMPENHO INDIVIDUAL DO ALUNO -->
+    <!-- VIEW 3: CRM DE ESTUDOS COMPLETO INTEGRADO AO PREPSIMULADOS -->
     <section id="crmView" class="hidden space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/90 border border-slate-800 rounded-2xl p-5">
         <div class="flex items-center gap-3">
           <button onclick="goHome()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">
-            ← Voltar
+            ← Trilhas
           </button>
           <div>
             <div class="flex items-center gap-2 flex-wrap">
-              <h2 class="font-extrabold text-white text-lg">📊 Meu Painel de Desempenho & Estudos</h2>
+              <h2 class="font-extrabold text-white text-lg">📊 CRM de Estudos — Pipeline de Preparação</h2>
               <span id="crmSyncStatus" class="text-[11px] px-2.5 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
                 Modo Local (Visitante)
               </span>
             </div>
             <p class="text-xs text-slate-400 mt-0.5">
-              Acompanhe suas questões resolvidas, taxa de acerto por matéria e registre suas horas de estudo.
+              Planejamento, check-in diário, checklist de conteúdo, agenda de revisão espaçada e pipeline integrados aos seus simulados.
             </p>
           </div>
         </div>
 
-        <div class="flex items-center gap-2">
-          <button onclick="syncStudentCrmNow()" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
-            🔄 Atualizar Dados
+        <div class="flex items-center gap-2 flex-wrap">
+          <button onclick="openCrmGoalModal()" class="px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+            🎯 Meta Diária (<span id="crmGoalBadgeVal">120</span>m)
+          </button>
+          <button onclick="openCrmDisciplinesModal()" class="px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+            ⚙️ Disciplinas
+          </button>
+          <button onclick="syncStudentCrmNow()" class="px-3 py-2 rounded-lg text-xs font-bold bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40">
+            ☁️ Sincronizar
           </button>
         </div>
       </div>
 
-      <!-- KPIs DO ALUNO -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
-          <span class="text-xs text-slate-400">Questões Resolvidas</span>
-          <div id="kpiTotalQuestions" class="text-2xl font-extrabold text-white mt-1">0</div>
-          <span id="kpiHitsMisses" class="text-[11px] text-slate-400">0 acertos • 0 erros</span>
-        </div>
-        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
-          <span class="text-xs text-slate-400">Taxa de Acerto</span>
-          <div id="kpiAccuracy" class="text-2xl font-extrabold text-emerald-400 mt-1">0%</div>
-          <span id="kpiAccuracyHint" class="text-[11px] text-slate-400">Meta recomendada: ≥ 80%</span>
-        </div>
-        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
-          <span class="text-xs text-slate-400">Tempo Estudado</span>
-          <div id="kpiStudyTime" class="text-2xl font-extrabold text-indigo-400 mt-1">0h 00m</div>
-          <span id="kpiSessionsCount" class="text-[11px] text-slate-400">0 sessões registradas</span>
-        </div>
-        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
-          <span class="text-xs text-slate-400">Disciplina Destaque</span>
-          <div id="kpiBestDiscipline" class="text-base font-extrabold text-amber-300 mt-1 truncate">—</div>
-          <span id="kpiBestAcc" class="text-[11px] text-slate-400">Resolva questões para calcular</span>
-        </div>
-      </div>
+      <!-- Navegação interna do CRM (5 abas) -->
+      <nav class="flex items-center gap-1.5 p-1.5 bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto">
+        <button onclick="switchCrmTab('painel')" data-crm-tab="painel"
+          class="crm-tab-btn flex-1 min-w-[110px] px-3 py-2.5 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 transition">
+          📈 Painel
+        </button>
+        <button onclick="switchCrmTab('checkin')" data-crm-tab="checkin"
+          class="crm-tab-btn flex-1 min-w-[110px] px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">
+          ✅ Check-in
+        </button>
+        <button onclick="switchCrmTab('conteudo')" data-crm-tab="conteudo"
+          class="crm-tab-btn flex-1 min-w-[110px] px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">
+          📚 Conteúdo
+        </button>
+        <button onclick="switchCrmTab('agenda')" data-crm-tab="agenda"
+          class="crm-tab-btn flex-1 min-w-[110px] px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">
+          🗓️ Agenda SRS
+        </button>
+        <button onclick="switchCrmTab('pipeline')" data-crm-tab="pipeline"
+          class="crm-tab-btn flex-1 min-w-[110px] px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">
+          🗂️ Pipeline
+        </button>
+      </nav>
 
-      <!-- CRONÔMETRO & REGISTRO DE ESTUDO + DESEMPENHO POR DISCIPLINA -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- Registrar Sessão / Cronômetro -->
-        <div class="lg:col-span-5 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
-          <h3 class="font-bold text-white text-sm">⏱️ Registrar Sessão de Estudo</h3>
-
-          <!-- Cronômetro simples -->
-          <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 flex items-center justify-between gap-3">
-            <div>
-              <div class="text-[11px] text-slate-400 uppercase font-semibold">Cronômetro</div>
-              <div id="timerDisplay" class="text-2xl font-mono font-extrabold text-emerald-400">00:00:00</div>
+      <!-- ABA 1 DO CRM: PAINEL -->
+      <div id="crm-panel-painel" class="crm-panel space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-8 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Meta de Hoje</span>
+              <span id="crmTodayLabel" class="text-sm font-extrabold text-emerald-400">0 / 120 min</span>
             </div>
-            <div class="flex gap-2">
-              <button type="button" onclick="toggleStudyTimer()" id="btnTimerToggle"
-                class="px-3 py-2 rounded-lg text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950">
-                Iniciar
-              </button>
-              <button type="button" onclick="applyTimerToInput()"
-                class="px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">
-                Usar
+            <div class="w-full h-3.5 rounded-full bg-slate-950 border border-slate-800 overflow-hidden">
+              <div id="crmTodayBar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <div class="flex items-center justify-between flex-wrap gap-2 text-xs">
+              <span id="crmTodayMsg" class="text-slate-400">Faltam 120 min para bater a meta.</span>
+              <button onclick="switchCrmTab('checkin')" class="text-indigo-400 hover:underline font-semibold">
+                + Registrar estudo no Check-in →
               </button>
             </div>
           </div>
 
-          <form onsubmit="handleLogStudySession(event)" class="space-y-3">
+          <div class="lg:col-span-4 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 flex items-center justify-between">
             <div>
-              <label class="block text-xs text-slate-400 mb-1">Disciplina Estudada *</label>
-              <input id="crmStudyDiscipline" type="text" required placeholder="Ex: DIREITO CONSTITUCIONAL"
-                class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white" />
+              <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400 block">Sequência</span>
+              <span id="crmStreakVal" class="text-3xl font-extrabold text-white mt-1 block">0 dias</span>
+              <span class="text-[11px] text-slate-400">Dias consecutivos batendo a meta</span>
             </div>
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs text-slate-400 mb-1">Minutos *</label>
-                <input id="crmStudyMinutes" type="number" min="1" max="720" required placeholder="Ex: 50"
-                  class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white" />
-              </div>
-              <div>
-                <label class="block text-xs text-slate-400 mb-1">Data</label>
-                <input id="crmStudyDate" type="date"
-                  class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white" />
-              </div>
+            <div class="text-4xl">🔥</div>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Últimos 7 Dias (Minutos Estudados)</span>
+            <span class="text-[11px] text-slate-400">🟢 Meta batida • 🔵 Em progresso</span>
+          </div>
+          <div id="crmWeekChart" class="grid grid-cols-7 gap-2.5 items-end h-44 pt-6 px-1"></div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 text-center">
+            <div id="crmTotalHours" class="text-2xl font-extrabold text-white">0h 00m</div>
+            <span class="text-[11px] font-bold uppercase text-slate-400">Total Estudado</span>
+          </div>
+          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 text-center">
+            <div id="crmTotalQuestions" class="text-2xl font-extrabold text-indigo-400">0</div>
+            <span id="crmAccuracySub" class="text-[11px] font-bold uppercase text-slate-400">Questões (0% acerto)</span>
+          </div>
+          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 text-center">
+            <div id="crmActiveDiscs" class="text-2xl font-extrabold text-white">0</div>
+            <span class="text-[11px] font-bold uppercase text-slate-400">Disciplinas Ativas</span>
+          </div>
+          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 text-center">
+            <div id="crmOverdueCount" class="text-2xl font-extrabold text-rose-400">0</div>
+            <span class="text-[11px] font-bold uppercase text-slate-400">Revisões Atrasadas</span>
+          </div>
+          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 text-center col-span-2 sm:col-span-1">
+            <div id="crmMasteredCount" class="text-2xl font-extrabold text-emerald-400">0</div>
+            <span class="text-[11px] font-bold uppercase text-slate-400">Tópicos Dominados</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-6 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-white text-sm">🎯 Diagnóstico por Disciplina</h3>
+              <span class="text-[11px] text-slate-400">Ordenado por prioridade</span>
             </div>
-            <button type="submit"
-              class="w-full py-2.5 rounded-xl text-xs font-bold bg-indigo-500 hover:bg-indigo-400 text-white transition">
-              + Salvar Sessão no Meu Histórico
+            <div id="crmDisciplineDiagnostic" class="space-y-2.5 max-h-[300px] overflow-y-auto pr-1"></div>
+          </div>
+
+          <div class="lg:col-span-6 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-white text-sm">🕒 Histórico Recente (Corrigível)</h3>
+              <span class="text-[11px] text-slate-400">Clique em ✕ para apagar erro</span>
+            </div>
+            <div id="crmSessionHistoryList" class="space-y-2 max-h-[300px] overflow-y-auto pr-1 text-xs"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ABA 2 DO CRM: CHECK-IN RÁPIDO + CRONÔMETRO -->
+      <div id="crm-panel-checkin" class="crm-panel hidden space-y-5">
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h3 class="font-bold text-white text-base">✅ Check-in Rápido de Estudos</h3>
+            <p class="text-xs text-slate-400">Marque as disciplinas estudadas hoje, informe o assunto, tempo e questões/acertos (opcional).</p>
+          </div>
+
+          <div class="flex items-center gap-3 bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5">
+            <div>
+              <span class="text-[10px] font-bold uppercase text-slate-400 block">Cronômetro</span>
+              <span id="timerDisplay" class="text-lg font-mono font-extrabold text-emerald-400">00:00:00</span>
+            </div>
+            <button type="button" onclick="toggleStudyTimer()" id="btnTimerToggle"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950">
+              Iniciar
             </button>
-          </form>
+            <button type="button" onclick="resetStudyTimer()"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300">
+              Zerar
+            </button>
+          </div>
         </div>
 
-        <!-- Desempenho por Disciplina -->
-        <div class="lg:col-span-7 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="font-bold text-white text-sm">📚 Desempenho por Disciplina</h3>
-            <span class="text-[11px] text-slate-400">Questões + Tempo</span>
+        <div id="crmCheckinList" class="space-y-2.5"></div>
+
+        <button onclick="saveCrmCheckinBatch()"
+          class="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition shadow-lg shadow-emerald-500/15">
+          ✓ Salvar Sessões de Hoje & Agendar Revisões
+        </button>
+      </div>
+
+      <!-- ABA 3 DO CRM: CONTEÚDO -->
+      <div id="crm-panel-conteudo" class="crm-panel hidden space-y-4">
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-white text-base">📚 Controle de Conteúdo por Disciplina</h3>
+              <p class="text-xs text-slate-400">Organize a sequência de tópicos do edital; ao concluir um tópico, ele entra na Agenda SRS.</p>
+            </div>
+            <select id="crmContentDiscSelect" onchange="renderCrmTopicsList()"
+              class="px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white"></select>
           </div>
-          <div id="crmDisciplineList" class="space-y-3 max-h-[340px] overflow-y-auto pr-1"></div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span id="crmContentProgressLabel" class="font-bold text-slate-400">0 / 0 tópicos concluídos</span>
+              <span id="crmContentProgressPct" class="font-extrabold text-emerald-400">0%</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-slate-950 border border-slate-800 overflow-hidden">
+              <div id="crmContentProgressBar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="flex gap-2">
+            <input id="crmNewTopicInput" type="text" placeholder="Nome do tópico (ex: Controle de Constitucionalidade)"
+              onkeydown="if(event.key==='Enter'){event.preventDefault(); addCrmTopic();}"
+              class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+            <button onclick="addCrmTopic()"
+              class="px-4 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-bold transition">
+              + Adicionar Tópico
+            </button>
+          </div>
+        </div>
+
+        <div id="crmTopicsList" class="space-y-2"></div>
+      </div>
+
+      <!-- ABA 4 DO CRM: AGENDA SRS -->
+      <div id="crm-panel-agenda" class="crm-panel hidden space-y-5">
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5">
+          <h3 class="font-bold text-white text-base">🗓️ Agenda de Revisão Espaçada (SRS por Tópico)</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Ciclos automáticos de 1, 3, 7, 16 e 30 dias após estudar cada tópico.</p>
+        </div>
+
+        <div class="space-y-2">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-rose-400">⚠️ Revisões Atrasadas</h4>
+          <div id="crmAgendaOverdue" class="space-y-2"></div>
+        </div>
+
+        <div class="space-y-2">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-indigo-400">📌 Revisões de Hoje</h4>
+          <div id="crmAgendaToday" class="space-y-2"></div>
+        </div>
+
+        <div class="space-y-2">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">📅 Próximos 7 Dias</h4>
+          <div id="crmAgendaUpcoming" class="space-y-2"></div>
         </div>
       </div>
 
-      <!-- HISTÓRICO RECENTE -->
-      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-3">
-        <h3 class="font-bold text-white text-sm">🕒 Atividades Recentes</h3>
-        <div id="crmRecentList" class="space-y-2 max-h-[260px] overflow-y-auto pr-1 text-xs"></div>
+      <!-- ABA 5 DO CRM: PIPELINE KANBAN -->
+      <div id="crm-panel-pipeline" class="crm-panel hidden space-y-4">
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5">
+          <h3 class="font-bold text-white text-base">🗂️ Pipeline de Preparação por Disciplina</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Mova cada disciplina entre as etapas sem alterar suas horas estudadas.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-3 space-y-2.5">
+            <div class="px-3 py-2 rounded-xl bg-slate-800 text-xs font-extrabold uppercase tracking-wider text-slate-300 text-center">
+              Não Iniciado
+            </div>
+            <div id="crmPipelineCol0" class="space-y-2 min-h-[100px]"></div>
+          </div>
+
+          <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-3 space-y-2.5">
+            <div class="px-3 py-2 rounded-xl bg-indigo-500/20 text-xs font-extrabold uppercase tracking-wider text-indigo-300 text-center">
+              Estudando
+            </div>
+            <div id="crmPipelineCol1" class="space-y-2 min-h-[100px]"></div>
+          </div>
+
+          <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-3 space-y-2.5">
+            <div class="px-3 py-2 rounded-xl bg-amber-500/20 text-xs font-extrabold uppercase tracking-wider text-amber-300 text-center">
+              Em Revisão
+            </div>
+            <div id="crmPipelineCol2" class="space-y-2 min-h-[100px]"></div>
+          </div>
+
+          <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-3 space-y-2.5">
+            <div class="px-3 py-2 rounded-xl bg-emerald-500/20 text-xs font-extrabold uppercase tracking-wider text-emerald-300 text-center">
+              Dominado
+            </div>
+            <div id="crmPipelineCol3" class="space-y-2 min-h-[100px]"></div>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -486,11 +752,11 @@ ERRADO</textarea>
       <button onclick="closeModal('plansModal')" class="absolute top-4 right-4 text-slate-400 hover:text-white text-lg">✕</button>
       <div>
         <span class="text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">
-          Acesso Liberado • Até 3 Dispositivos por Aluno
+          Acesso Liberado • Estude em Cada Trilha Separadamente
         </span>
         <h3 id="planModalTitle" class="text-xl font-extrabold text-white mt-2">Escolha seu plano de acesso</h3>
         <p id="planModalDesc" class="text-xs text-slate-400 mt-1">
-          Após a confirmação do pagamento na Yampi, seu acesso é liberado automaticamente mediante validação de e-mail e CPF.
+          Após a confirmação do pagamento na Yampi, seu acesso é liberado mediante validação de e-mail e CPF.
         </p>
       </div>
 
@@ -536,7 +802,7 @@ ERRADO</textarea>
       <div>
         <h3 class="text-lg font-extrabold text-white">Ativar Acesso do Aluno</h3>
         <p class="text-xs text-slate-400 mt-1">
-          Informe o <strong class="text-slate-200">e-mail e o CPF</strong> cadastrados na compra. Seu acesso permite até <strong class="text-emerald-300">3 dispositivos</strong> (ID atual: <code id="currentDeviceLabel" class="text-emerald-300"></code>).
+          Informe o <strong class="text-slate-200">e-mail e o CPF</strong> cadastrados na compra para liberar seu acesso (ID deste aparelho: <code id="currentDeviceLabel" class="text-emerald-300"></code>).
         </p>
       </div>
 
@@ -561,6 +827,45 @@ ERRADO</textarea>
     </div>
   </div>
 
+  <!-- MODAL: META DIÁRIA DO CRM -->
+  <div id="crmGoalModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-6 space-y-4 relative">
+      <button onclick="closeModal('crmGoalModal')" class="absolute top-4 right-4 text-slate-400 hover:text-white text-lg">✕</button>
+      <h3 class="text-base font-extrabold text-white">🎯 Configurar Meta Diária</h3>
+      <p class="text-xs text-slate-400">Defina quantos minutos por dia você quer estudar para contar na sequência.</p>
+      <div class="flex gap-2">
+        <input id="crmGoalInput" type="number" min="15" max="720" step="5" value="120"
+          class="flex-1 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white" />
+        <button onclick="saveCrmDailyGoal()" class="px-4 py-2 rounded-lg text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950">
+          Salvar
+        </button>
+      </div>
+      <div class="flex gap-2 flex-wrap">
+        <button type="button" onclick="document.getElementById('crmGoalInput').value=60" class="px-2.5 py-1 rounded bg-slate-800 text-xs text-slate-300">60 min</button>
+        <button type="button" onclick="document.getElementById('crmGoalInput').value=90" class="px-2.5 py-1 rounded bg-slate-800 text-xs text-slate-300">90 min</button>
+        <button type="button" onclick="document.getElementById('crmGoalInput').value=120" class="px-2.5 py-1 rounded bg-slate-800 text-xs text-slate-300">120 min</button>
+        <button type="button" onclick="document.getElementById('crmGoalInput').value=180" class="px-2.5 py-1 rounded bg-slate-800 text-xs text-slate-300">180 min</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: GERENCIAR DISCIPLINAS DO CRM -->
+  <div id="crmDisciplinesModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 space-y-4 relative">
+      <button onclick="closeModal('crmDisciplinesModal')" class="absolute top-4 right-4 text-slate-400 hover:text-white text-lg">✕</button>
+      <h3 class="text-base font-extrabold text-white">⚙️ Disciplinas do Meu Plano</h3>
+      <div class="flex gap-2">
+        <input id="crmNewDisciplineInput" type="text" placeholder="Ex: DIREITO TRIBUTÁRIO"
+          onkeydown="if(event.key==='Enter'){event.preventDefault(); addCrmDiscipline();}"
+          class="flex-1 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white" />
+        <button onclick="addCrmDiscipline()" class="px-4 py-2 rounded-lg text-xs font-bold bg-indigo-500 hover:bg-indigo-400 text-white">
+          Adicionar
+        </button>
+      </div>
+      <div id="crmDisciplineChipList" class="flex flex-wrap gap-2 max-h-60 overflow-y-auto"></div>
+    </div>
+  </div>
+
   <!-- TOAST -->
   <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 border border-emerald-500/40 text-xs font-semibold text-white shadow-xl"></div>
 
@@ -569,7 +874,19 @@ ERRADO</textarea>
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwL9X7sXVL5oDNxxdutQNNDzgBuCsENK_RWc0uAF9D3oe_kCNPtX2qTbAmhsroGAlczRA/exec';
     const ADMIN_SECRET = 'CBMSD=@2025';
     const FREE_QUESTION_LIMIT = 5;
-    const HEARTBEAT_INTERVAL_MS = 2 * 60 * 1000; // 2 minutos
+    const HEARTBEAT_INTERVAL_MS = 2 * 60 * 1000;
+    const REVIEW_INTERVALS_DAYS = [1, 3, 7, 16, 30];
+
+    const DEFAULT_CRM_DISCIPLINES = [
+      'LÍNGUA PORTUGUESA',
+      'DIREITO CONSTITUCIONAL',
+      'DIREITO ADMINISTRATIVO',
+      'DIREITO PENAL',
+      'DIREITO PROCESSUAL PENAL',
+      'BANCO DE DADOS / ESTATÍSTICA',
+      'AFO',
+      'CONTABILIDADE'
+    ];
 
     const DOMINANT_TOPICS_BY_DISCIPLINE = {
       'DIREITO CONSTITUCIONAL': [
@@ -638,40 +955,6 @@ ERRADO</textarea>
           keywords: ['pena', 'reclusão', 'detenção', 'impedimento', 'suspensão do exercício do posto', 'reforma', 'sursis', 'livramento condicional', 'posto', 'patente', 'graduação', 'punibilidade', 'prescrição', 'deserção', 'motim', 'revolta', 'violência contra superior', 'desrespeito', 'insubordinação', 'abandono de posto', 'peculato', 'concussão', 'falsidade', 'art. 55', 'art. 84', 'art. 89', 'art. 109', 'art. 123', 'art. 124']
         }
       ],
-      'DIREITO PROCESSUAL PENAL MILITAR': [
-        {
-          label: 'Justiça Militar, Polícia Judiciária Militar e IPM',
-          keywords: ['cppm', 'justiça militar', 'conselho de justiça', 'polícia judiciária militar', 'inquérito policial militar', 'ipm', 'encarregado', 'prazo', 'silêncio', 'arquivamento', 'reconstituição', 'contraditório', 'ampla defesa', 'lei processual']
-        },
-        {
-          label: 'Ação Penal Militar, Prisões, Provas e Processos Especiais',
-          keywords: ['denúncia', 'citação', 'intimação', 'prisão em flagrante', 'menagem', 'prisão preventiva', 'provas', 'deserção', 'insubmissão', 'recurso', 'correição parcial']
-        }
-      ],
-      'LEGISLAÇÃO PENAL ESPECIAL': [
-        {
-          label: 'Leis Penais Extravagantes, Crimes Hediondos, Drogas e Abuso',
-          keywords: ['crimes hediondos', '8.072', 'lei de drogas', '11.343', 'tráfico', 'porte', 'uso de drogas', 'abuso de autoridade', '13.869', 'organização criminosa', '12.850', 'lavagem de dinheiro', '9.613', 'estatuto do desarmamento', '10.826', 'arma de fogo', 'tortura', '9.455', 'interceptação', '9.296', 'juizados especiais', '9.099', 'execução penal', '7.210', 'feminicídio', 'racismo', 'estatuto da criança', 'eca', '8.069']
-        }
-      ],
-      'LEGISLAÇÃO MILITAR & SEGURANÇA PÚBLICA': [
-        {
-          label: 'Estatuto, Hierarquia, Disciplina, Carreira e Segurança Pública',
-          keywords: ['estatuto dos militares', 'hierarquia', 'disciplina', 'código de ética', 'regulamento disciplinar', 'promoção de oficiais', 'promoção de praças', 'conselho de justificação', 'conselho de disciplina', 'segurança contra incêndio', 'susp', '13.675', 'bombeiro militar', 'polícia militar']
-        }
-      ],
-      'CRIMINOLOGIA': [
-        {
-          label: 'Escolas Criminológicas, Vítima, Prevenção e Controle Social',
-          keywords: ['criminologia', 'escola clássica', 'escola positiva', 'lombroso', 'ferri', 'garofalo', 'labeling approach', 'etiquetamento', 'cifra negra', 'cifra dourada', 'vitimologia', 'vítima', 'prevenção primária', 'prevenção secundária', 'prevenção terciária', 'controle social formal', 'controle social informal', 'teoria das janelas quebradas']
-        }
-      ],
-      'MEDICINA LEGAL': [
-        {
-          label: 'Tanatologia, Traumatologia, Sexologia e Identificação Forense',
-          keywords: ['tanatologia', 'morte', 'rigor mortis', 'livor mortis', 'algor mortis', 'putrefação', 'cronotanatognose', 'traumatologia', 'contusão', 'ferida contusa', 'incisa', 'perfurante', 'perfurocontusa', 'asfixia', 'sexologia forense', 'estupro', 'infanticídio', 'identificação', 'datiloscopia', 'antropologia', 'imputabilidade', 'psiquiatria forense', 'toxicologia']
-        }
-      ],
       'DIREITO TRIBUTÁRIO': [
         {
           label: 'Sistema Tributário, Competência, Princípios e Limitações',
@@ -688,54 +971,10 @@ ERRADO</textarea>
           keywords: ['patrimônio', 'ativo', 'passivo', 'patrimônio líquido', 'lançamento', 'débito', 'crédito', 'balancete', 'balanço patrimonial', 'dre', 'dfc', 'dva', 'dlpa', 'dmpl', 'cpc', 'valor justo', 'ajuste a valor presente', 'teste de recuperabilidade', 'impairment', 'estoques', 'imobilizado', 'intangível', 'propriedade para investimento', 'provisões', 'contingências', 'receitas', 'cpc 47']
         }
       ],
-      'CONTABILIDADE PÚBLICA': [
-        {
-          label: 'MCASP, Plano de Contas, VPD, VPA e Demonstrações Públicas',
-          keywords: ['mcasp', 'contabilidade aplicada ao setor público', 'pcasp', 'variação patrimonial diminutiva', 'vpd', 'variação patrimonial aumentativa', 'vpa', 'balanço orçamentário', 'balanço financeiro', 'balanço patrimonial público', 'demonstração das variações patrimoniais', 'dvp', 'regimes contábeis', 'restos a pagar', 'dívida ativa']
-        }
-      ],
       'ADMINISTRAÇÃO FINANCEIRA E ORÇAMENTÁRIA (AFO)': [
         {
           label: 'Ciclo Orçamentário, PPA, LDO, LOA, Receita e Despesa Pública',
           keywords: ['afo', 'orçamento público', 'ppa', 'plano plurianual', 'ldo', 'lei de diretrizes orçamentárias', 'loa', 'lei orçamentária anual', 'princípios orçamentários', 'créditos adicionais', 'suplementares', 'especiais', 'extraordinários', 'receita pública', 'despesa pública', 'estágios da receita', 'estágios da despesa', 'empenho', 'liquidação', 'pagamento', 'lei de responsabilidade fiscal', 'lrf', 'lc 101', '4.320']
-        }
-      ],
-      'AUDITORIA': [
-        {
-          label: 'Auditoria Governamental e Independente, Riscos, Controles e Parecer',
-          keywords: ['auditoria', 'controle interno', 'controle externo', 'risco de auditoria', 'risco inerente', 'risco de controle', 'risco de detecção', 'amostragem', 'papéis de trabalho', 'evidência', 'relatório de auditoria', 'opinião', 'sem ressalva', 'com ressalva', 'adversa', 'abstenção de opinião', 'nbc ta', 'fraude']
-        }
-      ],
-      'DIREITO CIVIL': [
-        {
-          label: 'LINDB, Pessoas, Bens, Negócio Jurídico, Prescrição e Obrigações',
-          keywords: ['lindb', 'pessoa natural', 'personalidade', 'capacidade', 'pessoa jurídica', 'domicílio', 'bens', 'negócio jurídico', 'defeitos do negócio', 'erro', 'dolo', 'coação', 'fraude contra credores', 'simulação', 'invalidade', 'prescrição', 'decadência', 'obrigações', 'inadimplemento', 'mora', 'cláusula penal', 'perdas e danos']
-        },
-        {
-          label: 'Contratos, Responsabilidade Civil, Coisas, Família e Sucessões',
-          keywords: ['contratos', 'função social', 'boa-fé', 'compra e venda', 'locação', 'responsabilidade civil', 'direito das coisas', 'posse', 'propriedade', 'usucapião', 'condomínio', 'direito de família', 'casamento', 'união estável', 'regime de bens', 'alimentos', 'sucessões', 'inventário', 'testamento', 'legítima']
-        }
-      ],
-      'DIREITO PROCESSUAL CIVIL': [
-        {
-          label: 'Normas Fundamentais, Jurisdição, Competência, Partes e Atos Processuais',
-          keywords: ['cpc', 'normas fundamentais', 'jurisdição', 'competência', 'litisconsórcio', 'intervenção de terceiros', 'assistência', 'denunciação da lide', 'chamamento ao processo', 'juiz', 'ministério público', 'defensoria', 'atos processuais', 'prazos', 'comunicação dos atos', 'citação', 'intimação', 'tutela provisória', 'tutela de urgência', 'tutela de evidência']
-        },
-        {
-          label: 'Procedimento Comum, Provas, Sentença, Recursos e Execução',
-          keywords: ['petição inicial', 'indeferimento', 'improcedência liminar', 'audiência de conciliação', 'contestação', 'reconvenção', 'revelia', 'provas', 'ônus da prova', 'sentença', 'coisa julgada', 'cumprimento de sentença', 'execução', 'recursos', 'apelação', 'agravo de instrumento', 'embargos de declaração', 'recurso especial', 'recurso extraordinário']
-        }
-      ],
-      'DIREITO DO TRABALHO & PROCESSUAL DO TRABALHO': [
-        {
-          label: 'Contrato de Trabalho, Salário, Jornada, Rescisão e Processo Trabalhista',
-          keywords: ['clt', 'relação de emprego', 'empregador', 'empregado', 'contrato de trabalho', 'alteração contratual', 'salário', 'remuneração', 'equiparação salarial', 'jornada de trabalho', 'horas extras', 'banco de horas', 'férias', 'aviso prévio', 'rescisão', 'fgts', 'estabilidade', 'reclamação trabalhista', 'audiência trabalhista', 'recurso ordinário', 'tst']
-        }
-      ],
-      'DIREITO PREVIDENCIÁRIO': [
-        {
-          label: 'Regimes Previdenciários, Segurados, Dependentes, Custeio e Benefícios',
-          keywords: ['previdência social', 'rgps', 'rpps', 'segurado obrigatório', 'empregado', 'contribuinte individual', 'segurado especial', 'dependentes', 'carência', 'salário de benefício', 'aposentadoria', 'auxílio por incapacidade temporária', 'auxílio-doença', 'auxílio-acidente', 'pensão por morte', 'salário-maternidade', 'bpc', 'loas', 'custeio previdenciário', '8.212', '8.213']
         }
       ],
       'LÍNGUA PORTUGUESA': [
@@ -746,36 +985,6 @@ ERRADO</textarea>
         {
           label: 'Interpretação, Tipologia Textual, Semântica e Redação Oficial',
           keywords: ['compreensão', 'interpretação', 'ideia principal', 'inferência', 'coesão', 'coerência', 'tipologia', 'gênero textual', 'narrativo', 'descritivo', 'dissertativo', 'argumentativo', 'semântica', 'sinônimo', 'antônimo', 'polissemia', 'denotação', 'conotação', 'figuras de linguagem', 'redação oficial', 'ofício', 'memorando', 'relatório']
-        }
-      ],
-      'MATEMÁTICA & RACIOCÍNIO LÓGICO': [
-        {
-          label: 'Aritmética, Porcentagem, Razão, Proporção, Equações e Funções',
-          keywords: ['porcentagem', 'juros simples', 'juros compostos', 'razão', 'proporção', 'regra de três', 'equação', 'sistema de equações', 'inequação', 'função', '1º grau', '2º grau', 'exponencial', 'logaritmo', 'média', 'moda', 'mediana', 'estatística']
-        },
-        {
-          label: 'Geometria, Análise Combinatória, Probabilidade e Sequências',
-          keywords: ['geometria plana', 'geometria espacial', 'área', 'perímetro', 'volume', 'triângulo', 'pitágoras', 'circunferência', 'análise combinatória', 'princípio fundamental da contagem', 'arranjo', 'combinação', 'permutação', 'probabilidade', 'sequência', 'pa', 'pg', 'progressão aritmética', 'progressão geométrica', 'matriz', 'determinante']
-        },
-        {
-          label: 'Raciocínio Lógico, Proposições, Argumentação e Conjuntos',
-          keywords: ['raciocínio lógico', 'proposição', 'conectivo', 'tabela-verdade', 'tautologia', 'contradição', 'contingência', 'equivalência lógica', 'negação', 'de morgan', 'quantificadores', 'argumentação', 'silogismo', 'conjuntos', 'diagrama de venn']
-        }
-      ],
-      'INFORMÁTICA': [
-        {
-          label: 'Sistemas Operacionais, Office, Redes, Internet e Segurança da Informação',
-          keywords: ['windows', 'linux', 'word', 'excel', 'planilha', 'powerpoint', 'libreoffice', 'rede de computadores', 'lan', 'wan', 'ip', 'dns', 'http', 'https', 'navegador', 'correio eletrônico', 'computação em nuvem', 'segurança da informação', 'malware', 'vírus', 'ransomware', 'phishing', 'firewall', 'criptografia', 'assinatura digital', 'lgpd', 'backup']
-        }
-      ],
-      'HISTÓRIA E GEOGRAFIA ESTADUAIS & GERAIS': [
-        {
-          label: 'História, Política, Economia e Movimentos Sociais',
-          keywords: ['história', 'brasil colônia', 'império', 'república', 'era vargas', 'ditadura militar', 'redemocratização', 'constituição de 1988', 'abolição', 'movimentos sociais', 'coronelismo', 'economia', 'atualidades']
-        },
-        {
-          label: 'Geografia, Meio Ambiente, Urbanização, Clima, Relevo e Hidrografia',
-          keywords: ['geografia', 'clima', 'bioma', 'vegetação', 'relevo', 'hidrografia', 'bacia hidrográfica', 'urbanização', 'região metropolitana', 'demografia', 'população', 'meio ambiente', 'desenvolvimento sustentável', 'energia', 'cartografia', 'fusos horários']
         }
       ]
     };
@@ -816,8 +1025,8 @@ ERRADO</textarea>
         name: 'Passaporte Elite (Todas as Trilhas)',
         highlights: ['Militar/BM', 'Polícia', 'Fiscal & Controle'],
         statusBadge: '👑 Acesso Completo',
-        otherRoles: 'Todas as trilhas e atualizações',
-        description: 'Acesso unificado a todas as trilhas de questões, simulados e conteúdo exclusivo.',
+        otherRoles: 'Escolha cada trilha separadamente na hora de estudar',
+        description: 'Acesso completo a todas as trilhas separadas por concurso, com disciplinas e assuntos independentes.',
         checkout6m: '#',
         checkout12m: '#'
       }
@@ -879,6 +1088,11 @@ ERRADO</textarea>
       studentSession: null,
       deviceId: getOrCreateDeviceId(),
       crmActivities: [],
+      crmDisciplines: [],
+      crmTopics: {},
+      crmStages: {},
+      crmDailyGoal: 120,
+      weeklyBonuses: {},
       timerSeconds: 0,
       timerRunning: false,
       timerInterval: null,
@@ -915,6 +1129,16 @@ ERRADO</textarea>
       const s = state.studentSession;
       if (!s || !s.allowed) return '';
       return (s.email || s.cpf || '').trim().toLowerCase();
+    }
+
+    function getTodayDateStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function dateStrFromTimestamp(ts) {
+      const d = new Date(ts);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
     function showToast(msg, isError = false) {
@@ -967,7 +1191,6 @@ ERRADO</textarea>
     // ==================== INICIALIZAÇÃO ====================
     document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('currentDeviceLabel').textContent = state.deviceId;
-      document.getElementById('crmStudyDate').value = new Date().toISOString().slice(0, 10);
 
       const params = new URLSearchParams(window.location.search);
       if (params.get('admin') === ADMIN_SECRET) {
@@ -993,11 +1216,13 @@ ERRADO</textarea>
         try { state.questions = JSON.parse(cachedQ); } catch (_) {}
       }
 
-      loadLocalCrmActivities();
+      loadWeeklyBonusesLocal();
+      loadCrmStateLocal();
       await loadTracksFromBackend();
       renderTracksGrid();
       renderAdminTracks();
       populateTrackSelects();
+      renderAdminBonusSummary();
 
       if (getStudentKey()) {
         await syncStudentCrmFromCloud();
@@ -1033,12 +1258,156 @@ ERRADO</textarea>
       statusEl.textContent = `Exibindo trilhas base (${state.tracks.length})`;
     }
 
+    // ==================== BÔNUS SEMANAL ====================
+    function loadWeeklyBonusesLocal() {
+      try {
+        state.weeklyBonuses = JSON.parse(localStorage.getItem('ps_weekly_bonuses_v1') || '{}');
+      } catch (_) {
+        state.weeklyBonuses = {};
+      }
+    }
+
+    function saveWeeklyBonusesLocal() {
+      localStorage.setItem('ps_weekly_bonuses_v1', JSON.stringify(state.weeklyBonuses));
+    }
+
+    function loadBonusFormForTrack() {
+      const trk = document.getElementById('bonusTrackSelect').value;
+      const cfg = state.weeklyBonuses[trk] || {};
+      document.getElementById('bonusStatusSelect').value = cfg.status || 'HIDDEN';
+      document.getElementById('bonusDiscipline').value = cfg.discipline || '';
+      document.getElementById('bonusTitle').value = cfg.title || '';
+      document.getElementById('bonusVideoUrl').value = cfg.videoUrl || '';
+      document.getElementById('bonusMaterialUrl').value = cfg.materialUrl || '';
+      document.getElementById('bonusValidityNote').value = cfg.validityNote || '';
+    }
+
+    function handleSaveWeeklyBonus(e) {
+      e.preventDefault();
+      const trk = document.getElementById('bonusTrackSelect').value;
+      if (!trk) return;
+
+      state.weeklyBonuses[trk] = {
+        track: trk,
+        status: document.getElementById('bonusStatusSelect').value,
+        discipline: document.getElementById('bonusDiscipline').value.trim().toUpperCase(),
+        title: document.getElementById('bonusTitle').value.trim(),
+        videoUrl: document.getElementById('bonusVideoUrl').value.trim(),
+        materialUrl: document.getElementById('bonusMaterialUrl').value.trim(),
+        validityNote: document.getElementById('bonusValidityNote').value.trim(),
+        updatedAt: new Date().toISOString()
+      };
+      saveWeeklyBonusesLocal();
+      renderAdminBonusSummary();
+      if (state.activeTrack && state.activeTrack.id === trk) {
+        renderWeeklyBonusForTrack(trk);
+      }
+      showToast(
+        state.weeklyBonuses[trk].status === 'ACTIVE'
+          ? `Bônus semanal ATIVADO para assinantes de ${trk}!`
+          : `Bônus semanal salvo como OCULTO/PENDENTE para ${trk}.`
+      );
+    }
+
+    function deactivateWeeklyBonus() {
+      const trk = document.getElementById('bonusTrackSelect').value;
+      if (!trk) return;
+      if (!state.weeklyBonuses[trk]) state.weeklyBonuses[trk] = { track: trk };
+      state.weeklyBonuses[trk].status = 'HIDDEN';
+      document.getElementById('bonusStatusSelect').value = 'HIDDEN';
+      saveWeeklyBonusesLocal();
+      renderAdminBonusSummary();
+      if (state.activeTrack && state.activeTrack.id === trk) {
+        renderWeeklyBonusForTrack(trk);
+      }
+      showToast(`Bônus semanal ocultado para ${trk}.`);
+    }
+
+    function renderAdminBonusSummary() {
+      const box = document.getElementById('adminBonusSummaryList');
+      if (!box) return;
+      const individualTracks = state.tracks.filter(t => t.id !== 'PASSAPORTE_ELITE');
+      box.innerHTML = individualTracks.map(t => {
+        const cfg = state.weeklyBonuses[t.id];
+        const isActive = cfg && cfg.status === 'ACTIVE' && (cfg.videoUrl || cfg.materialUrl);
+        return `
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold text-white">${escapeHtml(t.name)}</div>
+              <div class="text-[11px] text-slate-400">
+                ${isActive ? escapeHtml(cfg.title || cfg.discipline || 'Aula semanal configurada') : 'Aguardando materiais (oculto para alunos)'}
+              </div>
+            </div>
+            <span class="text-[10px] font-bold px-2.5 py-1 rounded-full ${
+              isActive
+                ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                : 'bg-slate-800 text-amber-300 border border-amber-500/30'
+            }">
+              ${isActive ? '🟢 ATIVO' : '🔒 PENDENTE'}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderWeeklyBonusForTrack(trackId) {
+      const banner = document.getElementById('weeklyBonusBanner');
+      const cfg = state.weeklyBonuses[trackId];
+      const unlocked = hasFullAccessToTrack(trackId);
+      const isReady = cfg && cfg.status === 'ACTIVE' && (cfg.videoUrl || cfg.materialUrl);
+
+      if (!unlocked || !isReady) {
+        banner.classList.add('hidden');
+        return;
+      }
+
+      document.getElementById('bonusBannerDisc').textContent = cfg.discipline || '';
+      document.getElementById('bonusBannerTitle').textContent = cfg.title || 'Aula Bônus da Semana';
+      document.getElementById('bonusBannerNote').textContent = cfg.validityNote || 'Material bônus disponível por tempo limitado.';
+
+      const vBtn = document.getElementById('bonusBannerVideoBtn');
+      const pBtn = document.getElementById('bonusBannerPdfBtn');
+
+      if (cfg.videoUrl) {
+        vBtn.href = cfg.videoUrl;
+        vBtn.classList.remove('hidden');
+      } else {
+        vBtn.classList.add('hidden');
+      }
+
+      if (cfg.materialUrl) {
+        pBtn.href = cfg.materialUrl;
+        pBtn.classList.remove('hidden');
+      } else {
+        pBtn.classList.add('hidden');
+      }
+
+      banner.classList.remove('hidden');
+    }
+
     // ==================== VITRINE DE TRILHAS ====================
+    function focusIndividualTracksSelection() {
+      goHome();
+      const firstIndividual = state.tracks.find(t => t.id !== 'PASSAPORTE_ELITE');
+      const targetId = firstIndividual ? firstIndividual.id : null;
+      showToast('Escolha abaixo a trilha que você quer estudar agora (cada trilha mantém seus filtros separados).');
+      if (targetId) {
+        const el = document.querySelector(`[data-track-card="${targetId}"]`);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          el.classList.add('ring-2', 'ring-emerald-400/60');
+          setTimeout(() => el.classList.remove('ring-2', 'ring-emerald-400/60'), 1800);
+        }
+      }
+    }
+
     function renderTracksGrid() {
       const grid = document.getElementById('tracksGrid');
       grid.innerHTML = '';
 
       state.tracks.forEach(track => {
+        const isElite = track.id === 'PASSAPORTE_ELITE';
+        const hasElite = state.studentSession && state.studentSession.allowed && state.studentSession.track === 'PASSAPORTE_ELITE';
         const highlights = Array.isArray(track.highlights) && track.highlights.length > 0
           ? track.highlights
           : [track.name];
@@ -1053,7 +1422,30 @@ ERRADO</textarea>
                `).join('')}
              </div>`;
 
+        const actionButtonsHtml = isElite
+          ? `
+            <button onclick="focusIndividualTracksSelection()"
+              class="flex-1 py-2.5 px-4 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+              ${hasElite ? 'Escolher Trilha para Estudar' : 'Ver Trilhas Inclusas'}
+            </button>
+            <button onclick='openPlansForTrack(${JSON.stringify(track.id)})'
+              class="py-2.5 px-4 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition">
+              6m / 12m
+            </button>
+          `
+          : `
+            <button onclick='startTrackQuiz(${JSON.stringify(track.id)})'
+              class="flex-1 py-2.5 px-4 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
+              ${hasFullAccessToTrack(track.id) ? 'Abrir Trilha' : 'Testar 5 Questões Grátis'}
+            </button>
+            <button onclick='openPlansForTrack(${JSON.stringify(track.id)})'
+              class="py-2.5 px-4 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition">
+              6m / 12m
+            </button>
+          `;
+
         const card = document.createElement('div');
+        card.setAttribute('data-track-card', track.id);
         card.className = 'relative bg-slate-900/90 border border-slate-800 hover:border-emerald-500/40 rounded-2xl p-6 overflow-hidden transition flex flex-col justify-between space-y-5';
         card.innerHTML = `
           <div class="watermark-layer">${Array(12).fill('<div class="watermark-item">PREPSIMULADOS</div>').join('')}</div>
@@ -1067,18 +1459,11 @@ ERRADO</textarea>
 
             <p class="text-xs text-slate-300 leading-relaxed">${escapeHtml(track.description || '')}</p>
 
-            ${track.otherRoles ? `<p class="text-[11px] text-slate-400"><strong class="text-slate-300">Também inclui base para:</strong> ${escapeHtml(track.otherRoles)}</p>` : ''}
+            ${track.otherRoles ? `<p class="text-[11px] text-slate-400"><strong class="text-slate-300">Organização:</strong> ${escapeHtml(track.otherRoles)}</p>` : ''}
           </div>
 
           <div class="relative z-10 flex items-center gap-2.5 pt-2 border-t border-slate-800/80">
-            <button onclick='startTrackQuiz(${JSON.stringify(track.id)})'
-              class="flex-1 py-2.5 px-4 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
-              Testar 5 Questões Grátis
-            </button>
-            <button onclick='openPlansForTrack(${JSON.stringify(track.id)})'
-              class="py-2.5 px-4 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition">
-              6m / 12m
-            </button>
+            ${actionButtonsHtml}
           </div>
         `;
         grid.appendChild(card);
@@ -1112,7 +1497,7 @@ ERRADO</textarea>
       }
     }
 
-    // ==================== SIMULADO + MÚLTIPLAS TRILHAS + ASSUNTOS OCULTOS SE VAZIOS ====================
+    // ==================== SIMULADO + FILTROS ====================
     function hasFullAccessToTrack(trackId) {
       if (state.isAdmin) return true;
       const s = state.studentSession;
@@ -1121,7 +1506,8 @@ ERRADO</textarea>
     }
 
     function questionMatchesTrack(q, trackId) {
-      if (!trackId || trackId === 'PASSAPORTE_ELITE') return true;
+      if (!trackId) return true;
+      if (trackId === 'PASSAPORTE_ELITE') return true;
       const primary = String((q && q.track) || '').trim().toUpperCase();
       if (primary === 'ALL' || primary === String(trackId).toUpperCase()) return true;
 
@@ -1144,22 +1530,9 @@ ERRADO</textarea>
       if (raw.includes('PENAL') && !raw.includes('MILITAR')) return 'DIREITO PENAL';
       if (raw.includes('ADMINISTRATIVO')) return 'DIREITO ADMINISTRATIVO';
       if (raw.includes('TRIBUTÁRIO') || raw.includes('TRIBUTARIO')) return 'DIREITO TRIBUTÁRIO';
-      if (raw.includes('CONTABILIDADE PÚBLICA') || raw.includes('CONTABILIDADE PUBLICA')) return 'CONTABILIDADE PÚBLICA';
       if (raw.includes('CONTABILIDADE')) return 'CONTABILIDADE GERAL E AVANÇADA';
       if (raw.includes('AFO') || raw.includes('ORÇAMENTÁRIA') || raw.includes('ORCAMENTARIA')) return 'ADMINISTRAÇÃO FINANCEIRA E ORÇAMENTÁRIA (AFO)';
-      if (raw.includes('AUDITORIA')) return 'AUDITORIA';
-      if (raw.includes('PROCESSUAL CIVIL') || raw === 'CPC') return 'DIREITO PROCESSUAL CIVIL';
-      if (raw.includes('CIVIL') && !raw.includes('PROCESSUAL')) return 'DIREITO CIVIL';
-      if (raw.includes('TRABALHO')) return 'DIREITO DO TRABALHO & PROCESSUAL DO TRABALHO';
-      if (raw.includes('PREVIDENCIÁRIO') || raw.includes('PREVIDENCIARIO')) return 'DIREITO PREVIDENCIÁRIO';
       if (raw.includes('PORTUGUÊS') || raw.includes('PORTUGUES')) return 'LÍNGUA PORTUGUESA';
-      if (raw.includes('MATEMÁTICA') || raw.includes('MATEMATICA') || raw.includes('RACIOCÍNIO') || raw.includes('RACIOCINIO')) return 'MATEMÁTICA & RACIOCÍNIO LÓGICO';
-      if (raw.includes('INFORMÁTICA') || raw.includes('INFORMATICA')) return 'INFORMÁTICA';
-      if (raw.includes('CRIMINOLOGIA')) return 'CRIMINOLOGIA';
-      if (raw.includes('MEDICINA LEGAL')) return 'MEDICINA LEGAL';
-      if (raw.includes('LEGISLAÇÃO PENAL') || raw.includes('LEGISLACAO PENAL') || raw.includes('EXTRAVAGANTE')) return 'LEGISLAÇÃO PENAL ESPECIAL';
-      if (raw.includes('MILITAR') || raw.includes('BOMBEIRO') || raw.includes('SEGURANÇA PÚBLICA') || raw.includes('SEGURANCA PUBLICA')) return 'LEGISLAÇÃO MILITAR & SEGURANÇA PÚBLICA';
-      if (raw.includes('HISTÓRIA') || raw.includes('HISTORIA') || raw.includes('GEOGRAFIA') || raw.includes('ATUALIDADES')) return 'HISTÓRIA E GEOGRAFIA ESTADUAIS & GERAIS';
       return raw;
     }
 
@@ -1169,12 +1542,7 @@ ERRADO</textarea>
       }
       const discKey = normalizeDisciplineKey(q && q.discipline);
       const configuredTopics = DOMINANT_TOPICS_BY_DISCIPLINE[discKey] || [];
-      const searchableText = [
-        q && q.statement,
-        q && q.explanation,
-        q && q.lawArticles,
-        q && q.discipline
-      ].join(' ').toLowerCase();
+      const searchableText = [q && q.statement, q && q.explanation, q && q.lawArticles, q && q.discipline].join(' ').toLowerCase();
 
       for (const topicCfg of configuredTopics) {
         if (topicCfg.keywords.some(kw => searchableText.includes(kw.toLowerCase()))) {
@@ -1186,12 +1554,9 @@ ERRADO</textarea>
 
     function matchesSelectedTopic(q, selectedTopic) {
       if (!selectedTopic || selectedTopic === 'ALL') return true;
-
       const directTopic = String((q && q.topic) || '').trim().toLowerCase();
       const targetTopic = selectedTopic.trim().toLowerCase();
-      if (directTopic && (directTopic === targetTopic || directTopic.includes(targetTopic))) {
-        return true;
-      }
+      if (directTopic && (directTopic === targetTopic || directTopic.includes(targetTopic))) return true;
 
       const discKey = normalizeDisciplineKey(q && q.discipline);
       const allTopicLists = discKey && DOMINANT_TOPICS_BY_DISCIPLINE[discKey]
@@ -1199,29 +1564,17 @@ ERRADO</textarea>
         : Object.values(DOMINANT_TOPICS_BY_DISCIPLINE).flat();
 
       const matchedCfg = allTopicLists.find(t => t.label.toLowerCase() === targetTopic);
-      const searchableText = [
-        q && q.statement,
-        q && q.explanation,
-        q && q.lawArticles,
-        q && q.discipline,
-        q && q.topic
-      ].join(' ').toLowerCase();
+      const searchableText = [q && q.statement, q && q.explanation, q && q.lawArticles, q && q.discipline, q && q.topic].join(' ').toLowerCase();
 
       if (matchedCfg && Array.isArray(matchedCfg.keywords)) {
         return matchedCfg.keywords.some(kw => searchableText.includes(kw.toLowerCase()));
       }
-
-      const targetWords = targetTopic
-        .replace(/[&/,()-]/g, ' ')
-        .split(/\s+/)
-        .filter(w => w.length >= 4);
-
+      const targetWords = targetTopic.replace(/[&/,()-]/g, ' ').split(/\s+/).filter(w => w.length >= 4);
       return targetWords.some(w => searchableText.includes(w));
     }
 
     function getFixedFreeQuestions(list, limit = FREE_QUESTION_LIMIT) {
       if (!Array.isArray(list) || list.length === 0) return [];
-
       const selected = [];
       const seenDisciplines = new Set();
       const seenIds = new Set();
@@ -1236,7 +1589,6 @@ ERRADO</textarea>
           if (selected.length === limit) return selected;
         }
       }
-
       for (const q of list) {
         const qIdentifier = String(q.id ?? q.statement ?? '');
         if (!seenIds.has(qIdentifier)) {
@@ -1245,7 +1597,6 @@ ERRADO</textarea>
           if (selected.length === limit) return selected;
         }
       }
-
       return selected;
     }
 
@@ -1280,6 +1631,11 @@ ERRADO</textarea>
     }
 
     async function startTrackQuiz(trackId) {
+      if (trackId === 'PASSAPORTE_ELITE') {
+        focusIndividualTracksSelection();
+        return;
+      }
+
       const track = state.tracks.find(t => t.id === trackId) || { id: trackId, name: trackId };
       state.activeTrack = track;
       state.customShuffleOrder = null;
@@ -1289,6 +1645,8 @@ ERRADO</textarea>
       document.getElementById('quizView').classList.remove('hidden');
       document.getElementById('activeTrackTitle').textContent = track.name;
       document.getElementById('activeTrackSub').textContent = (track.highlights || []).join(' • ');
+
+      renderWeeklyBonusForTrack(track.id);
 
       let list = [];
       try {
@@ -1354,8 +1712,7 @@ ERRADO</textarea>
         : Object.values(DOMINANT_TOPICS_BY_DISCIPLINE).flat().map(x => x.label);
 
       candidateCatalog.forEach(label => {
-        const hasAnyQuestion = scopeList.some(q => matchesSelectedTopic(q, label));
-        if (hasAnyQuestion) {
+        if (scopeList.some(q => matchesSelectedTopic(q, label))) {
           availableTopics.add(label);
         }
       });
@@ -1381,10 +1738,9 @@ ERRADO</textarea>
       const unlocked = hasFullAccessToTrack(trackId);
       const answeredMap = getAnsweredMap(trackId);
 
-      let baseList = state.questions.filter((q, originalIdx) => {
+      let baseList = state.questions.filter(q => {
         const qDisc = (q.discipline || 'GERAL').trim();
-        const matchesDisc = disc === 'ALL' || qDisc === disc;
-        if (!matchesDisc) return false;
+        if (disc !== 'ALL' && qDisc !== disc) return false;
         if (topic !== 'ALL' && !matchesSelectedTopic(q, topic)) return false;
         return true;
       }).map((q, idx) => ({ q, idx }));
@@ -1443,7 +1799,7 @@ ERRADO</textarea>
       const topicLabel = getQuestionTopicLabel(q);
       const options = Array.isArray(q.options) && q.options.length ? q.options : ['CERTO', 'ERRADO'];
       const optionsHtml = options.map((opt, oIdx) => `
-        <button onclick='answerQuestion(${JSON.stringify(trackId)}, ${JSON.stringify(qKey)}, ${JSON.stringify(disc)}, ${oIdx}, ${Number(q.correctAnswerIndex || 0)})'
+        <button onclick='answerQuestion(${JSON.stringify(trackId)}, ${JSON.stringify(qKey)}, ${JSON.stringify(disc)}, ${JSON.stringify(topicLabel)}, ${oIdx}, ${Number(q.correctAnswerIndex || 0)})'
           id="opt_${escapeHtml(qKey)}_${oIdx}"
           class="w-full text-left px-4 py-3 rounded-xl border border-slate-800 bg-slate-950/80 hover:border-slate-600 text-xs sm:text-sm text-slate-200 transition">
           ${escapeHtml(String(opt))}
@@ -1490,7 +1846,7 @@ ERRADO</textarea>
           </div>
           <h4 class="text-lg font-extrabold text-white">Continue resolvendo na trilha ${escapeHtml(trackName)}</h4>
           <p class="text-xs text-slate-400 max-w-md mx-auto">
-            Assine o plano semestral (6 meses) ou anual (12 meses) para desbloquear todas as questões, gabaritos comentados e seu painel de desempenho.
+            Assine o plano semestral (6 meses) ou anual (12 meses) para desbloquear todas as questões, gabaritos comentados e seu CRM de Estudos completo.
           </p>
           <div class="flex justify-center gap-3 pt-2 flex-wrap">
             <button onclick='openPlansForTrack(${JSON.stringify(trackId)})'
@@ -1544,7 +1900,7 @@ ERRADO</textarea>
       }
     }
 
-    function answerQuestion(trackId, qId, discipline, chosenIdx, correctIdx) {
+    function answerQuestion(trackId, qId, discipline, topicLabel, chosenIdx, correctIdx) {
       const isRight = Number(chosenIdx) === Number(correctIdx);
       const answeredSet = JSON.parse(localStorage.getItem(`ps_answered_${trackId}`) || '[]');
       const isFirstAttempt = !answeredSet.includes(String(qId));
@@ -1555,11 +1911,14 @@ ERRADO</textarea>
         recordCrmActivity({
           id: 'act_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           track: trackId,
-          discipline: discipline || 'GERAL',
+          discipline: (discipline || 'GERAL').toUpperCase(),
+          topic: topicLabel || '',
           type: 'question',
           isCorrect: isRight ? 1 : 0,
+          questionsDone: 1,
+          questionsCorrect: isRight ? 1 : 0,
           minutes: 0,
-          date: new Date().toISOString().slice(0, 10),
+          date: getTodayDateStr(),
           timestamp: Date.now()
         });
       }
@@ -1584,34 +1943,84 @@ ERRADO</textarea>
       renderTracksGrid();
     }
 
-    // ==================== CRM DE DESEMPENHO INDIVIDUAL DO ALUNO ====================
+    // ==================== CRM DE ESTUDOS INTEGRADO ====================
+    function getCrmSuffix() {
+      const key = getStudentKey();
+      return key ? key : 'guest';
+    }
+
+    function loadCrmStateLocal() {
+      const suffix = getCrmSuffix();
+      try {
+        state.crmActivities = JSON.parse(localStorage.getItem(`ps_crm_activities_${suffix}`) || localStorage.getItem(`ps_crm_${suffix}`) || '[]');
+      } catch (_) { state.crmActivities = []; }
+
+      try {
+        const discs = JSON.parse(localStorage.getItem(`ps_crm_disciplines_${suffix}`) || 'null');
+        state.crmDisciplines = Array.isArray(discs) && discs.length ? discs : [...DEFAULT_CRM_DISCIPLINES];
+      } catch (_) { state.crmDisciplines = [...DEFAULT_CRM_DISCIPLINES]; }
+
+      try {
+        state.crmTopics = JSON.parse(localStorage.getItem(`ps_crm_topics_${suffix}`) || '{}');
+      } catch (_) { state.crmTopics = {}; }
+
+      try {
+        state.crmStages = JSON.parse(localStorage.getItem(`ps_crm_stages_${suffix}`) || '{}');
+      } catch (_) { state.crmStages = {}; }
+
+      const savedGoal = Number(localStorage.getItem(`ps_crm_goal_${suffix}`) || 120);
+      state.crmDailyGoal = savedGoal >= 15 ? savedGoal : 120;
+      const badge = document.getElementById('crmGoalBadgeVal');
+      if (badge) badge.textContent = state.crmDailyGoal;
+    }
+
+    function saveCrmStateLocal() {
+      const suffix = getCrmSuffix();
+      localStorage.setItem(`ps_crm_activities_${suffix}`, JSON.stringify(state.crmActivities));
+      localStorage.setItem(`ps_crm_disciplines_${suffix}`, JSON.stringify(state.crmDisciplines));
+      localStorage.setItem(`ps_crm_topics_${suffix}`, JSON.stringify(state.crmTopics));
+      localStorage.setItem(`ps_crm_stages_${suffix}`, JSON.stringify(state.crmStages));
+      localStorage.setItem(`ps_crm_goal_${suffix}`, String(state.crmDailyGoal));
+    }
+
     function openCrmView() {
       document.getElementById('tracksView').classList.add('hidden');
       document.getElementById('quizView').classList.add('hidden');
       document.getElementById('crmView').classList.remove('hidden');
-      renderCrmDashboard();
+      renderAllCrm();
     }
 
-    function getCrmStorageKey() {
-      const key = getStudentKey();
-      return key ? `ps_crm_${key}` : 'ps_crm_guest';
+    function switchCrmTab(tabName) {
+      document.querySelectorAll('.crm-panel').forEach(p => p.classList.add('hidden'));
+      const activePanel = document.getElementById(`crm-panel-${tabName}`);
+      if (activePanel) activePanel.classList.remove('hidden');
+
+      document.querySelectorAll('.crm-tab-btn').forEach(btn => {
+        const isActive = btn.dataset.crmTab === tabName;
+        btn.className = isActive
+          ? 'crm-tab-btn flex-1 min-w-[110px] px-3 py-2.5 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 transition'
+          : 'crm-tab-btn flex-1 min-w-[110px] px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-slate-800 transition';
+      });
+
+      if (tabName === 'painel') renderCrmPainel();
+      if (tabName === 'checkin') renderCrmCheckinList();
+      if (tabName === 'conteudo') { populateCrmContentSelect(); renderCrmTopicsList(); }
+      if (tabName === 'agenda') renderCrmAgenda();
+      if (tabName === 'pipeline') renderCrmPipeline();
     }
 
-    function loadLocalCrmActivities() {
-      try {
-        state.crmActivities = JSON.parse(localStorage.getItem(getCrmStorageKey()) || '[]');
-      } catch (_) {
-        state.crmActivities = [];
-      }
-    }
-
-    function saveLocalCrmActivities() {
-      localStorage.setItem(getCrmStorageKey(), JSON.stringify(state.crmActivities));
+    function renderAllCrm() {
+      renderCrmPainel();
+      renderCrmCheckinList();
+      populateCrmContentSelect();
+      renderCrmTopicsList();
+      renderCrmAgenda();
+      renderCrmPipeline();
     }
 
     async function recordCrmActivity(activity) {
       state.crmActivities.unshift(activity);
-      saveLocalCrmActivities();
+      saveCrmStateLocal();
 
       const key = getStudentKey();
       if (key) {
@@ -1641,20 +2050,86 @@ ERRADO</textarea>
           state.crmActivities.forEach(it => map.set(it.id, it));
           data.items.forEach(it => map.set(it.id, it));
           state.crmActivities = Array.from(map.values()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-          saveLocalCrmActivities();
-          renderCrmDashboard();
+          saveCrmStateLocal();
+          renderAllCrm();
         }
       } catch (_) {}
     }
 
     async function syncStudentCrmNow() {
       if (!getStudentKey()) {
-        renderCrmDashboard();
+        renderAllCrm();
         showToast('Painel local atualizado! Ative seu acesso de aluno para sincronizar na nuvem.');
         return;
       }
       await syncStudentCrmFromCloud();
-      showToast('Desempenho sincronizado com sua conta!');
+      showToast('CRM de Estudos sincronizado com sua conta!');
+    }
+
+    function deleteCrmActivity(actId) {
+      state.crmActivities = state.crmActivities.filter(a => String(a.id) !== String(actId));
+      saveCrmStateLocal();
+      renderAllCrm();
+      showToast('Registro removido do histórico.');
+    }
+
+    function openCrmGoalModal() {
+      document.getElementById('crmGoalInput').value = state.crmDailyGoal;
+      openModal('crmGoalModal');
+    }
+
+    function saveCrmDailyGoal() {
+      const val = Math.max(15, Math.min(720, Number(document.getElementById('crmGoalInput').value || 120)));
+      state.crmDailyGoal = val;
+      document.getElementById('crmGoalBadgeVal').textContent = val;
+      saveCrmStateLocal();
+      closeModal('crmGoalModal');
+      renderCrmPainel();
+      showToast(`Meta diária atualizada para ${val} min!`);
+    }
+
+    function openCrmDisciplinesModal() {
+      renderCrmDisciplineChips();
+      openModal('crmDisciplinesModal');
+    }
+
+    function renderCrmDisciplineChips() {
+      const box = document.getElementById('crmDisciplineChipList');
+      box.innerHTML = '';
+      state.crmDisciplines.forEach((disc, idx) => {
+        const chip = document.createElement('span');
+        chip.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200';
+        const txt = document.createElement('span');
+        txt.textContent = disc;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'text-slate-400 hover:text-rose-400 font-bold ml-1';
+        btn.textContent = '✕';
+        btn.onclick = () => {
+          state.crmDisciplines.splice(idx, 1);
+          saveCrmStateLocal();
+          renderCrmDisciplineChips();
+          renderAllCrm();
+        };
+        chip.append(txt, btn);
+        box.appendChild(chip);
+      });
+    }
+
+    function addCrmDiscipline() {
+      const input = document.getElementById('crmNewDisciplineInput');
+      const name = input.value.trim().toUpperCase();
+      if (!name) return;
+      if (state.crmDisciplines.includes(name)) {
+        showToast('Essa disciplina já está na lista.', true);
+        return;
+      }
+      state.crmDisciplines.push(name);
+      saveCrmStateLocal();
+      input.value = '';
+      renderCrmDisciplineChips();
+      renderAllCrm();
+      showToast(`Disciplina "${name}" adicionada!`);
     }
 
     function toggleStudyTimer() {
@@ -1663,16 +2138,22 @@ ERRADO</textarea>
         clearInterval(state.timerInterval);
         state.timerRunning = false;
         btn.textContent = 'Retomar';
-        btn.className = 'px-3 py-2 rounded-lg text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950';
+        btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950';
       } else {
         state.timerRunning = true;
         btn.textContent = 'Pausar';
-        btn.className = 'px-3 py-2 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950';
+        btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950';
         state.timerInterval = setInterval(() => {
           state.timerSeconds++;
           updateTimerDisplay();
         }, 1000);
       }
+    }
+
+    function resetStudyTimer() {
+      if (state.timerRunning) toggleStudyTimer();
+      state.timerSeconds = 0;
+      updateTimerDisplay();
     }
 
     function updateTimerDisplay() {
@@ -1682,125 +2163,587 @@ ERRADO</textarea>
       document.getElementById('timerDisplay').textContent = `${h}:${m}:${s}`;
     }
 
-    function applyTimerToInput() {
-      const mins = Math.max(1, Math.round(state.timerSeconds / 60));
-      document.getElementById('crmStudyMinutes').value = mins;
-      showToast(`${mins} minuto(s) transferidos para o formulário.`);
+    function renderCrmCheckinList() {
+      const container = document.getElementById('crmCheckinList');
+      if (!container) return;
+      container.innerHTML = '';
+
+      state.crmDisciplines.forEach((disc, i) => {
+        const topics = state.crmTopics[disc] || [];
+        const card = document.createElement('div');
+        card.className = 'p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-3';
+
+        const headerLabel = document.createElement('label');
+        headerLabel.className = 'flex items-center gap-3 cursor-pointer';
+        const chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.id = `crm_chk_${i}`;
+        chk.className = 'w-5 h-5 rounded accent-emerald-500';
+        const titleSpan = document.createElement('span');
+        titleSpan.className = 'text-sm font-bold text-white flex-1';
+        titleSpan.textContent = disc;
+        headerLabel.append(chk, titleSpan);
+
+        const fieldsBox = document.createElement('div');
+        fieldsBox.id = `crm_fields_${i}`;
+        fieldsBox.className = 'hidden grid grid-cols-1 sm:grid-cols-12 gap-3 pl-8 pt-1';
+
+        const timerSuggestedMins = state.timerSeconds >= 60 ? Math.round(state.timerSeconds / 60) : 30;
+        const datalistId = `crm_dl_${i}`;
+        const optionsHtml = topics.map(t => `<option value="${escapeHtml(t.name)}"></option>`).join('');
+
+        fieldsBox.innerHTML = `
+          <div class="sm:col-span-6">
+            <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Assunto / Tópico Estudado</label>
+            <input type="text" id="crm_topic_${i}" list="${datalistId}" placeholder="Ex: Controle de Constitucionalidade"
+              class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white" />
+            <datalist id="${datalistId}">${optionsHtml}</datalist>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Tempo (min)</label>
+            <input type="number" id="crm_min_${i}" value="${timerSuggestedMins}" min="1" max="720"
+              class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Questões (opc.)</label>
+            <input type="number" id="crm_qdone_${i}" placeholder="0" min="0" max="500"
+              class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-bold uppercase text-slate-400 mb-1">Acertos (opc.)</label>
+            <input type="number" id="crm_qhit_${i}" placeholder="0" min="0" max="500"
+              class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white" />
+          </div>
+        `;
+
+        chk.onchange = () => {
+          fieldsBox.classList.toggle('hidden', !chk.checked);
+          if (chk.checked) {
+            const topicEl = document.getElementById(`crm_topic_${i}`);
+            if (topicEl) topicEl.focus();
+          }
+        };
+
+        card.append(headerLabel, fieldsBox);
+        container.appendChild(card);
+      });
     }
 
-    async function handleLogStudySession(e) {
-      e.preventDefault();
-      const discipline = document.getElementById('crmStudyDiscipline').value.trim().toUpperCase();
-      const minutes = Number(document.getElementById('crmStudyMinutes').value || 0);
-      const date = document.getElementById('crmStudyDate').value || new Date().toISOString().slice(0, 10);
-      if (!discipline || minutes <= 0) return;
-
-      await recordCrmActivity({
-        id: 'stu_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        track: (state.studentSession && state.studentSession.track) || 'GERAL',
-        discipline,
-        type: 'study',
-        isCorrect: 0,
-        minutes,
-        date,
-        timestamp: Date.now()
-      });
-
-      if (state.timerRunning) toggleStudyTimer();
-      state.timerSeconds = 0;
-      updateTimerDisplay();
-      document.getElementById('crmStudyMinutes').value = '';
-      renderCrmDashboard();
-      showToast(`Sessão de ${minutes} min em ${discipline} registrada!`);
-    }
-
-    function renderCrmDashboard() {
-      const list = state.crmActivities;
-      const questions = list.filter(x => x.type === 'question');
-      const studies = list.filter(x => x.type === 'study');
-
-      const totalQ = questions.length;
-      const hits = questions.filter(x => Number(x.isCorrect) === 1).length;
-      const misses = totalQ - hits;
-      const acc = totalQ > 0 ? Math.round((hits / totalQ) * 100) : 0;
-
-      const totalMins = studies.reduce((sum, s) => sum + Number(s.minutes || 0), 0);
-      const hours = Math.floor(totalMins / 60);
-      const mins = totalMins % 60;
-
-      document.getElementById('kpiTotalQuestions').textContent = totalQ;
-      document.getElementById('kpiHitsMisses').textContent = `${hits} acertos • ${misses} erros`;
-      document.getElementById('kpiAccuracy').textContent = `${acc}%`;
-      document.getElementById('kpiStudyTime').textContent = `${hours}h ${String(mins).padStart(2, '0')}m`;
-      document.getElementById('kpiSessionsCount').textContent = `${studies.length} sessões registradas`;
-
-      const byDisc = {};
-      list.forEach(item => {
-        const d = (item.discipline || 'GERAL').toUpperCase();
-        if (!byDisc[d]) byDisc[d] = { totalQ: 0, hits: 0, minutes: 0 };
-        if (item.type === 'question') {
-          byDisc[d].totalQ++;
-          if (Number(item.isCorrect) === 1) byDisc[d].hits++;
-        } else if (item.type === 'study') {
-          byDisc[d].minutes += Number(item.minutes || 0);
-        }
-      });
-
-      const discEntries = Object.entries(byDisc);
-      let bestDisc = '—';
-      let bestRate = -1;
-      discEntries.forEach(([d, st]) => {
-        if (st.totalQ > 0) {
-          const r = Math.round((st.hits / st.totalQ) * 100);
-          if (r > bestRate) { bestRate = r; bestDisc = d; }
-        }
-      });
-      document.getElementById('kpiBestDiscipline').textContent = bestDisc;
-      document.getElementById('kpiBestAcc').textContent = bestRate >= 0 ? `${bestRate}% de aproveitamento` : 'Resolva questões para calcular';
-
-      const discBox = document.getElementById('crmDisciplineList');
-      if (!discEntries.length) {
-        discBox.innerHTML = `<p class="text-xs text-slate-400">Nenhuma atividade registrada ainda. Resolva questões ou registre uma sessão de estudo ao lado!</p>`;
+    function markOrCreateCrmTopicStudied(discipline, topicName) {
+      if (!topicName) return;
+      if (!state.crmTopics[discipline]) state.crmTopics[discipline] = [];
+      const list = state.crmTopics[discipline];
+      const existing = list.find(t => t.name.trim().toLowerCase() === topicName.trim().toLowerCase());
+      const now = Date.now();
+      if (existing) {
+        existing.done = true;
+        existing.lastReviewedAt = now;
+        existing.reviewStep = typeof existing.reviewStep === 'number' ? existing.reviewStep : 0;
       } else {
-        discBox.innerHTML = discEntries.map(([d, st]) => {
-          const rate = st.totalQ > 0 ? Math.round((st.hits / st.totalQ) * 100) : 0;
+        list.push({
+          id: 'top_' + now + '_' + Math.random().toString(36).slice(2, 6),
+          name: topicName.trim(),
+          done: true,
+          lastReviewedAt: now,
+          reviewStep: 0
+        });
+      }
+      if (!state.crmStages[discipline] || state.crmStages[discipline] === 0) {
+        state.crmStages[discipline] = 1;
+      }
+    }
+
+    async function saveCrmCheckinBatch() {
+      const today = getTodayDateStr();
+      let savedCount = 0;
+
+      for (let i = 0; i < state.crmDisciplines.length; i++) {
+        const chk = document.getElementById(`crm_chk_${i}`);
+        if (!chk || !chk.checked) continue;
+
+        const disc = state.crmDisciplines[i];
+        const topicName = (document.getElementById(`crm_topic_${i}`).value || '').trim();
+        const minutes = Math.max(1, Number(document.getElementById(`crm_min_${i}`).value || 25));
+        const qDone = Math.max(0, Number(document.getElementById(`crm_qdone_${i}`).value || 0));
+        const qHit = Math.min(qDone, Math.max(0, Number(document.getElementById(`crm_qhit_${i}`).value || 0)));
+
+        await recordCrmActivity({
+          id: 'chk_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 5),
+          track: (state.studentSession && state.studentSession.track) || 'GERAL',
+          discipline: disc,
+          topic: topicName,
+          type: 'study',
+          minutes,
+          questionsDone: qDone,
+          questionsCorrect: qHit,
+          isCorrect: qDone > 0 && qHit === qDone ? 1 : 0,
+          date: today,
+          timestamp: Date.now()
+        });
+
+        if (topicName) {
+          markOrCreateCrmTopicStudied(disc, topicName);
+        } else if (!state.crmStages[disc] || state.crmStages[disc] === 0) {
+          state.crmStages[disc] = 1;
+        }
+        savedCount++;
+      }
+
+      if (savedCount === 0) {
+        showToast('Marque ao menos uma disciplina para salvar.', true);
+        return;
+      }
+
+      if (state.timerSeconds > 0) resetStudyTimer();
+      saveCrmStateLocal();
+      renderAllCrm();
+      switchCrmTab('painel');
+      showToast(`${savedCount} sessão(ões) registrada(s) com sucesso!`);
+    }
+
+    function populateCrmContentSelect() {
+      const sel = document.getElementById('crmContentDiscSelect');
+      if (!sel) return;
+      const current = sel.value;
+      sel.innerHTML = '';
+      state.crmDisciplines.forEach(d => {
+        const opt = document.createElement('option');
+        opt.value = d;
+        opt.textContent = d;
+        sel.appendChild(opt);
+      });
+      if (state.crmDisciplines.includes(current)) sel.value = current;
+    }
+
+    function addCrmTopic() {
+      const sel = document.getElementById('crmContentDiscSelect');
+      const input = document.getElementById('crmNewTopicInput');
+      const disc = sel.value;
+      const name = input.value.trim();
+      if (!disc || !name) return;
+
+      if (!state.crmTopics[disc]) state.crmTopics[disc] = [];
+      state.crmTopics[disc].push({
+        id: 'top_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        name,
+        done: false,
+        lastReviewedAt: null,
+        reviewStep: 0
+      });
+      saveCrmStateLocal();
+      input.value = '';
+      renderCrmTopicsList();
+      renderCrmPipeline();
+    }
+
+    function renderCrmTopicsList() {
+      const sel = document.getElementById('crmContentDiscSelect');
+      const container = document.getElementById('crmTopicsList');
+      if (!sel || !container) return;
+      const disc = sel.value;
+      const topics = state.crmTopics[disc] || [];
+
+      const doneCount = topics.filter(t => t.done).length;
+      const pct = topics.length > 0 ? Math.round((doneCount / topics.length) * 100) : 0;
+      document.getElementById('crmContentProgressLabel').textContent = `${doneCount} / ${topics.length} tópicos concluídos`;
+      document.getElementById('crmContentProgressPct').textContent = `${pct}%`;
+      document.getElementById('crmContentProgressBar').style.width = `${pct}%`;
+
+      container.innerHTML = '';
+      if (!topics.length) {
+        container.innerHTML = `<p class="text-xs text-slate-400 px-1">Nenhum tópico cadastrado para esta disciplina ainda.</p>`;
+        return;
+      }
+
+      topics.forEach((t, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-3 p-3.5 rounded-xl bg-slate-900/90 border border-slate-800';
+
+        const num = document.createElement('span');
+        num.className = 'text-xs font-bold text-slate-500 w-6';
+        num.textContent = `${idx + 1}º`;
+
+        const chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.checked = Boolean(t.done);
+        chk.className = 'w-5 h-5 rounded accent-emerald-500';
+        chk.onchange = () => {
+          t.done = chk.checked;
+          if (t.done && !t.lastReviewedAt) {
+            t.lastReviewedAt = Date.now();
+            t.reviewStep = 0;
+          }
+          saveCrmStateLocal();
+          renderCrmTopicsList();
+          renderCrmAgenda();
+          renderCrmPainel();
+        };
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = `flex-1 text-xs sm:text-sm font-medium ${t.done ? 'line-through text-slate-500' : 'text-slate-200'}`;
+        nameSpan.textContent = t.name;
+
+        const badge = document.createElement('span');
+        badge.className = 'text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400';
+        badge.textContent = t.done
+          ? (t.reviewStep >= REVIEW_INTERVALS_DAYS.length ? 'Dominado' : `SRS etapa ${Math.min((t.reviewStep || 0) + 1, 5)}/5`)
+          : 'Pendente';
+
+        const upBtn = document.createElement('button');
+        upBtn.type = 'button';
+        upBtn.className = 'px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-300';
+        upBtn.textContent = '↑';
+        upBtn.onclick = () => {
+          if (idx === 0) return;
+          [topics[idx - 1], topics[idx]] = [topics[idx], topics[idx - 1]];
+          saveCrmStateLocal();
+          renderCrmTopicsList();
+        };
+
+        const downBtn = document.createElement('button');
+        downBtn.type = 'button';
+        downBtn.className = 'px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-300';
+        downBtn.textContent = '↓';
+        downBtn.onclick = () => {
+          if (idx === topics.length - 1) return;
+          [topics[idx + 1], topics[idx]] = [topics[idx], topics[idx + 1]];
+          saveCrmStateLocal();
+          renderCrmTopicsList();
+        };
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'px-2 py-1 rounded bg-slate-800 hover:bg-rose-950 text-xs text-slate-400 hover:text-rose-400';
+        delBtn.textContent = '✕';
+        delBtn.onclick = () => {
+          topics.splice(idx, 1);
+          saveCrmStateLocal();
+          renderCrmTopicsList();
+          renderCrmAgenda();
+        };
+
+        row.append(num, chk, nameSpan, badge, upBtn, downBtn, delBtn);
+        container.appendChild(row);
+      });
+    }
+
+    function getTopicReviewItems() {
+      const todayStart = new Date();
+      todayStart.setHours(0, 0, 0, 0);
+      const in7Days = todayStart.getTime() + 7 * 86400000;
+
+      const overdue = [];
+      const today = [];
+      const upcoming = [];
+
+      Object.entries(state.crmTopics).forEach(([discipline, topics]) => {
+        (topics || []).forEach(topic => {
+          if (!topic.done || !topic.lastReviewedAt) return;
+          const step = Number(topic.reviewStep || 0);
+          if (step >= REVIEW_INTERVALS_DAYS.length) return;
+
+          const intervalDays = REVIEW_INTERVALS_DAYS[step];
+          const dueTs = Number(topic.lastReviewedAt) + intervalDays * 86400000;
+          const dueDay = new Date(dueTs);
+          dueDay.setHours(0, 0, 0, 0);
+
+          const item = { discipline, topic, dueTs, intervalDays, step };
+          if (dueDay.getTime() < todayStart.getTime()) overdue.push(item);
+          else if (dueDay.getTime() === todayStart.getTime()) today.push(item);
+          else if (dueDay.getTime() <= in7Days) upcoming.push(item);
+        });
+      });
+
+      overdue.sort((a, b) => a.dueTs - b.dueTs);
+      upcoming.sort((a, b) => a.dueTs - b.dueTs);
+      return { overdue, today, upcoming };
+    }
+
+    function renderCrmAgenda() {
+      const { overdue, today, upcoming } = getTopicReviewItems();
+      renderAgendaBucket('crmAgendaOverdue', overdue, 'Nenhuma revisão atrasada.');
+      renderAgendaBucket('crmAgendaToday', today, 'Nenhuma revisão agendada para hoje.');
+      renderAgendaBucket('crmAgendaUpcoming', upcoming, 'Nenhuma revisão nos próximos 7 dias.');
+    }
+
+    function renderAgendaBucket(containerId, items, emptyText) {
+      const box = document.getElementById(containerId);
+      if (!box) return;
+      box.innerHTML = '';
+
+      if (!items.length) {
+        box.innerHTML = `<p class="text-xs text-slate-400 px-1">${emptyText}</p>`;
+        return;
+      }
+
+      items.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-900/90 border border-slate-800';
+
+        const info = document.createElement('div');
+        info.innerHTML = `
+          <div class="text-xs font-extrabold text-white">${escapeHtml(item.topic.name)}</div>
+          <div class="text-[11px] text-slate-400">
+            <span class="text-emerald-300 font-semibold">${escapeHtml(item.discipline)}</span> • Ciclo de ${item.intervalDays} dia(s) • Previsto: ${new Date(item.dueTs).toLocaleDateString('pt-BR')}
+          </div>
+        `;
+
+        const actions = document.createElement('div');
+        actions.className = 'flex items-center gap-2';
+
+        const snoozeBtn = document.createElement('button');
+        snoozeBtn.type = 'button';
+        snoozeBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300';
+        snoozeBtn.textContent = '+1 dia';
+        snoozeBtn.onclick = () => {
+          item.topic.lastReviewedAt = Number(item.topic.lastReviewedAt) + 86400000;
+          saveCrmStateLocal();
+          renderCrmAgenda();
+          renderCrmPainel();
+          showToast('Revisão adiada em 1 dia.');
+        };
+
+        const doneBtn = document.createElement('button');
+        doneBtn.type = 'button';
+        doneBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950';
+        doneBtn.textContent = '✓ Marcar Revisado';
+        doneBtn.onclick = () => {
+          item.topic.reviewStep = Number(item.topic.reviewStep || 0) + 1;
+          item.topic.lastReviewedAt = Date.now();
+          saveCrmStateLocal();
+          renderCrmAgenda();
+          renderCrmPainel();
+          renderCrmTopicsList();
+          showToast(`Revisão concluída! (${item.topic.reviewStep >= 5 ? 'Tópico Dominado!' : 'Próximo ciclo agendado'})`);
+        };
+
+        actions.append(snoozeBtn, doneBtn);
+        card.append(info, actions);
+        box.appendChild(card);
+      });
+    }
+
+    function renderCrmPipeline() {
+      const stageNames = ['Não Iniciado', 'Estudando', 'Em Revisão', 'Dominado'];
+      for (let col = 0; col < 4; col++) {
+        const box = document.getElementById(`crmPipelineCol${col}`);
+        if (box) box.innerHTML = '';
+      }
+
+      state.crmDisciplines.forEach(disc => {
+        const stage = Number(state.crmStages[disc] || 0);
+        const colBox = document.getElementById(`crmPipelineCol${Math.min(3, Math.max(0, stage))}`);
+        if (!colBox) return;
+
+        const topics = state.crmTopics[disc] || [];
+        const doneTopics = topics.filter(t => t.done).length;
+        const pct = topics.length ? Math.round((doneTopics / topics.length) * 100) : 0;
+
+        const card = document.createElement('div');
+        card.className = 'p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2.5';
+
+        const top = document.createElement('div');
+        top.innerHTML = `
+          <div class="text-xs font-extrabold text-white">${escapeHtml(disc)}</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">${doneTopics}/${topics.length} tópicos (${pct}%)</div>
+        `;
+
+        const controls = document.createElement('div');
+        controls.className = 'flex items-center justify-between gap-1 pt-1 border-t border-slate-800/80';
+
+        const prevBtn = document.createElement('button');
+        prevBtn.type = 'button';
+        prevBtn.disabled = stage <= 0;
+        prevBtn.className = 'px-2 py-1 rounded bg-slate-800 disabled:opacity-30 text-[11px] font-bold text-slate-300';
+        prevBtn.textContent = '← Voltar';
+        prevBtn.onclick = () => {
+          state.crmStages[disc] = Math.max(0, stage - 1);
+          saveCrmStateLocal();
+          renderCrmPipeline();
+        };
+
+        const nextBtn = document.createElement('button');
+        nextBtn.type = 'button';
+        nextBtn.disabled = stage >= 3;
+        nextBtn.className = 'px-2.5 py-1 rounded bg-indigo-500/20 hover:bg-indigo-500/30 disabled:opacity-30 text-[11px] font-bold text-indigo-300';
+        nextBtn.textContent = stage < 3 ? `Avançar →` : '✓ Concluído';
+        nextBtn.onclick = () => {
+          state.crmStages[disc] = Math.min(3, stage + 1);
+          saveCrmStateLocal();
+          renderCrmPipeline();
+          showToast(`${disc} movida para "${stageNames[state.crmStages[disc]]}".`);
+        };
+
+        controls.append(prevBtn, nextBtn);
+        card.append(top, controls);
+        colBox.appendChild(card);
+      });
+    }
+
+    function renderCrmPainel() {
+      const todayStr = getTodayDateStr();
+      const goal = state.crmDailyGoal || 120;
+
+      const minsByDate = {};
+      state.crmActivities.forEach(a => {
+        if (a.date && Number(a.minutes || 0) > 0) {
+          minsByDate[a.date] = (minsByDate[a.date] || 0) + Number(a.minutes || 0);
+        }
+      });
+
+      const todayMins = minsByDate[todayStr] || 0;
+      const pct = Math.min(100, Math.round((todayMins / goal) * 100));
+      document.getElementById('crmTodayLabel').textContent = `${todayMins} / ${goal} min`;
+      document.getElementById('crmTodayBar').style.width = `${pct}%`;
+      document.getElementById('crmTodayMsg').textContent = todayMins >= goal
+        ? 'Meta diária batida! Excelente consistência.'
+        : `Faltam ${goal - todayMins} min para bater a meta de hoje.`;
+
+      let streak = 0;
+      const cursor = new Date();
+      if ((minsByDate[todayStr] || 0) < goal) {
+        cursor.setDate(cursor.getDate() - 1);
+      }
+      while (true) {
+        const ds = dateStrFromTimestamp(cursor.getTime());
+        if ((minsByDate[ds] || 0) >= goal) {
+          streak++;
+          cursor.setDate(cursor.getDate() - 1);
+        } else {
+          break;
+        }
+      }
+      document.getElementById('crmStreakVal').textContent = `${streak} ${streak === 1 ? 'dia' : 'dias'}`;
+
+      const chartBox = document.getElementById('crmWeekChart');
+      const days = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        const ds = dateStrFromTimestamp(d.getTime());
+        days.push({
+          label: d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '').toUpperCase(),
+          minutes: minsByDate[ds] || 0
+        });
+      }
+      const maxVal = Math.max(goal, ...days.map(d => d.minutes));
+      chartBox.innerHTML = days.map(d => {
+        const hPct = d.minutes > 0 ? Math.max(10, Math.round((d.minutes / maxVal) * 100)) : 4;
+        const hit = d.minutes >= goal;
+        return `
+          <div class="flex flex-col items-center justify-end h-full gap-1.5">
+            <span class="text-[11px] font-extrabold ${hit ? 'text-emerald-400' : 'text-slate-300'}">${d.minutes}m</span>
+            <div class="w-full max-w-[44px] flex-1 flex items-end bg-slate-950/70 rounded-xl p-1 border border-slate-800/80">
+              <div class="w-full rounded-lg transition-all duration-500 ${hit ? 'bg-emerald-500' : (d.minutes > 0 ? 'bg-indigo-500' : 'bg-slate-800')}" style="height: ${hPct}%"></div>
+            </div>
+            <span class="text-[10px] font-bold text-slate-400">${d.label}</span>
+          </div>
+        `;
+      }).join('');
+
+      let totalMins = 0;
+      let totalQ = 0;
+      let totalHits = 0;
+      const byDisc = {};
+
+      state.crmActivities.forEach(a => {
+        const d = (a.discipline || 'GERAL').toUpperCase();
+        if (!byDisc[d]) byDisc[d] = { mins: 0, q: 0, hits: 0 };
+
+        const m = Number(a.minutes || 0);
+        totalMins += m;
+        byDisc[d].mins += m;
+
+        if (a.type === 'question') {
+          totalQ += 1;
+          byDisc[d].q += 1;
+          if (Number(a.isCorrect) === 1) {
+            totalHits += 1;
+            byDisc[d].hits += 1;
+          }
+        } else if (Number(a.questionsDone || 0) > 0) {
+          const qd = Number(a.questionsDone || 0);
+          const qh = Number(a.questionsCorrect || 0);
+          totalQ += qd;
+          totalHits += qh;
+          byDisc[d].q += qd;
+          byDisc[d].hits += qh;
+        }
+      });
+
+      const hours = Math.floor(totalMins / 60);
+      const remMins = totalMins % 60;
+      const accPct = totalQ > 0 ? Math.round((totalHits / totalQ) * 100) : 0;
+
+      let masteredTopics = 0;
+      Object.values(state.crmTopics).forEach(list => {
+        (list || []).forEach(t => {
+          if (t.done && Number(t.reviewStep || 0) >= REVIEW_INTERVALS_DAYS.length) masteredTopics++;
+        });
+      });
+
+      document.getElementById('crmTotalHours').textContent = `${hours}h ${String(remMins).padStart(2, '0')}m`;
+      document.getElementById('crmTotalQuestions').textContent = totalQ;
+      document.getElementById('crmAccuracySub').textContent = `Questões (${accPct}% acerto)`;
+      document.getElementById('crmActiveDiscs').textContent = Object.keys(byDisc).length;
+      document.getElementById('crmOverdueCount').textContent = getTopicReviewItems().overdue.length;
+      document.getElementById('crmMasteredCount').textContent = masteredTopics;
+
+      const diagBox = document.getElementById('crmDisciplineDiagnostic');
+      const entries = Object.entries(byDisc).sort((a, b) => {
+        const rateA = a[1].q > 0 ? a[1].hits / a[1].q : 1;
+        const rateB = b[1].q > 0 ? b[1].hits / b[1].q : 1;
+        return rateA - rateB;
+      });
+
+      if (!entries.length) {
+        diagBox.innerHTML = `<p class="text-xs text-slate-400">Resolva questões nos simulados ou faça um check-in para ver seu diagnóstico aqui.</p>`;
+      } else {
+        diagBox.innerHTML = entries.map(([d, st]) => {
+          const r = st.q > 0 ? Math.round((st.hits / st.q) * 100) : null;
+          const barColor = r === null ? 'bg-indigo-500' : (r >= 80 ? 'bg-emerald-500' : (r >= 65 ? 'bg-amber-500' : 'bg-rose-500'));
           return `
-            <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
               <div class="flex items-center justify-between gap-2 text-xs">
                 <span class="font-bold text-white">${escapeHtml(d)}</span>
-                <span class="text-slate-400">
-                  ${st.totalQ} questões (${rate}% acerto) • ${st.minutes} min estudados
-                </span>
+                <span class="text-slate-400">${st.mins}m • ${st.q} questões ${r !== null ? `(${r}%)` : ''}</span>
               </div>
-              <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
-                <div class="h-full bg-emerald-500 rounded-full" style="width: ${rate}%"></div>
+              <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                <div class="h-full ${barColor} rounded-full" style="width: ${r !== null ? r : 100}%"></div>
               </div>
             </div>
           `;
         }).join('');
       }
 
-      const recentBox = document.getElementById('crmRecentList');
-      if (!list.length) {
-        recentBox.innerHTML = `<p class="text-slate-400">Seu histórico de questões e sessões aparecerá aqui.</p>`;
+      const histBox = document.getElementById('crmSessionHistoryList');
+      histBox.innerHTML = '';
+      if (!state.crmActivities.length) {
+        histBox.innerHTML = `<p class="text-slate-400">Nenhuma atividade registrada ainda.</p>`;
       } else {
-        recentBox.innerHTML = list.slice(0, 25).map(it => {
-          if (it.type === 'study') {
-            return `
-              <div class="flex items-center justify-between py-2 px-3 rounded-lg bg-slate-950 border border-slate-800/80">
-                <span>⏱️ Estudo em <strong class="text-indigo-300">${escapeHtml(it.discipline)}</strong> — ${it.minutes} min</span>
-                <span class="text-slate-500">${escapeHtml(it.date || '')}</span>
-              </div>
-            `;
+        state.crmActivities.slice(0, 20).forEach(act => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 py-2 px-3 rounded-lg bg-slate-950 border border-slate-800';
+
+          const info = document.createElement('span');
+          info.className = 'text-slate-300 truncate';
+          if (act.type === 'question') {
+            const ok = Number(act.isCorrect) === 1;
+            info.textContent = `${ok ? '✅' : '❌'} Questão • ${act.discipline} (${act.date || ''})`;
+          } else {
+            const qText = Number(act.questionsDone || 0) > 0 ? ` • ${act.questionsCorrect}/${act.questionsDone} q.` : '';
+            info.textContent = `⏱️ ${act.minutes}m • ${act.discipline}${act.topic ? ` (${act.topic})` : ''}${qText} • ${act.date || ''}`;
           }
-          const ok = Number(it.isCorrect) === 1;
-          return `
-            <div class="flex items-center justify-between py-2 px-3 rounded-lg bg-slate-950 border border-slate-800/80">
-              <span>${ok ? '✅' : '❌'} Questão de <strong class="text-slate-200">${escapeHtml(it.discipline)}</strong> (${ok ? 'Acerto' : 'Erro'})</span>
-              <span class="text-slate-500">${escapeHtml(it.date || '')}</span>
-            </div>
-          `;
-        }).join('');
+
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'text-slate-500 hover:text-rose-400 font-bold px-1.5';
+          del.textContent = '✕';
+          del.onclick = () => deleteCrmActivity(act.id);
+
+          row.append(info, del);
+          histBox.appendChild(row);
+        });
       }
     }
 
@@ -1856,17 +2799,16 @@ ERRADO</textarea>
           };
           localStorage.setItem('ps_student_session', JSON.stringify(state.studentSession));
           updateStudentUI();
+          renderTracksGrid();
           startHeartbeatLoop();
-          loadLocalCrmActivities();
+          loadCrmStateLocal();
           await syncStudentCrmFromCloud();
           closeModal('studentModal');
 
-          const devInfo = data.devicesCount && data.maxDevices
-            ? ` • Aparelho ${data.devicesCount}/${data.maxDevices}`
-            : '';
-          showToast(`Acesso liberado (${state.studentSession.track}${devInfo})!`);
+          showToast(`Acesso liberado (${state.studentSession.track})!`);
 
           if (!document.getElementById('quizView').classList.contains('hidden')) {
+            if (state.activeTrack) renderWeeklyBonusForTrack(state.activeTrack.id);
             renderQuestions();
           }
         } else {
@@ -1889,21 +2831,33 @@ ERRADO</textarea>
     }
 
     function switchAdminTab(tab) {
-      ['tracks', 'questions', 'students'].forEach(t => {
+      ['tracks', 'questions', 'bonus', 'students'].forEach(t => {
         document.getElementById(`adminTab${capitalize(t)}`).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`tabAdmin${capitalize(t)}`);
         btn.className = t === tab
           ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950'
           : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700';
       });
+      if (tab === 'bonus') {
+        loadBonusFormForTrack();
+        renderAdminBonusSummary();
+      }
     }
 
     function populateTrackSelects() {
-      const sel = document.getElementById('qTrack');
-      sel.innerHTML = state.tracks
-        .filter(t => t.id !== 'PASSAPORTE_ELITE')
+      const individualTracks = state.tracks.filter(t => t.id !== 'PASSAPORTE_ELITE');
+      const optionsHtml = individualTracks
         .map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name)} (${escapeHtml(t.id)})</option>`)
         .join('');
+
+      const qSel = document.getElementById('qTrack');
+      if (qSel) qSel.innerHTML = optionsHtml;
+
+      const bSel = document.getElementById('bonusTrackSelect');
+      if (bSel) {
+        bSel.innerHTML = optionsHtml;
+        loadBonusFormForTrack();
+      }
     }
 
     function renderAdminTracks() {
@@ -1975,6 +2929,7 @@ ERRADO</textarea>
           renderTracksGrid();
           renderAdminTracks();
           populateTrackSelects();
+          renderAdminBonusSummary();
           clearTrackForm();
           showToast('Trilha salva na planilha com sucesso!');
         } else {
@@ -2031,7 +2986,7 @@ ERRADO</textarea>
       document.getElementById('qExplanation').value = '';
     }
 
-    function handleImportJson() {
+    async function handleImportJson() {
       const raw = document.getElementById('jsonImportArea').value.trim();
       if (!raw) return;
       try {
@@ -2060,9 +3015,28 @@ ERRADO</textarea>
             createdAt: x.createdAt || new Date().toISOString()
           };
         });
+
+        if (!normalized.length) {
+          showToast('Nenhuma questão válida encontrada no JSON.', true);
+          return;
+        }
+
         state.questions.push(...normalized);
         localStorage.setItem('ps_local_questions', JSON.stringify(state.questions));
-        showToast(`${normalized.length} questão(ões) importada(s)! Clique em Sincronizar para enviar à planilha.`);
+
+        try {
+          const res = await fetch(SCRIPT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ track, questions: normalized })
+          });
+          const data = await res.json();
+          const inserted = data && (data.count ?? data.inserted ?? normalized.length);
+          showToast(`${normalized.length} questão(ões) importada(s) e ${inserted} gravada(s) na planilha!`);
+          document.getElementById('jsonImportArea').value = '';
+        } catch (_) {
+          showToast(`${normalized.length} questão(ões) salvas localmente. Clique em Sincronizar para enviar à planilha.`, true);
+        }
       } catch (_) {
         showToast('JSON inválido. Verifique a sintaxe.', true);
       }
