@@ -195,7 +195,7 @@
         </div>
       </div>
 
-      <!-- ADMIN TAB 2: QUESTÕES (MANUAL + IMPORTAÇÃO JSON) -->
+      <!-- ADMIN TAB 2: QUESTÕES -->
       <div id="adminTabQuestions" class="hidden grid-cols-1 lg:grid-cols-2 gap-6">
         <form onsubmit="handleCreateQuestion(event)" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-3">
           <h3 class="font-bold text-white text-sm">Adicionar Questão Manual</h3>
@@ -269,18 +269,12 @@ ERRADO</textarea>
         </form>
 
         <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-3">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <h3 class="font-bold text-white text-sm">Importar / Exportar Questões via JSON</h3>
-            <span class="text-[11px] text-slate-400">Envia direto para a planilha ao importar</span>
-          </div>
-          <p class="text-[11px] text-slate-400">
-            Campos suportados: <code class="text-emerald-300">track</code> (ou <code class="text-emerald-300">tracks</code>), <code class="text-emerald-300">discipline</code>, <code class="text-emerald-300">topic</code>, <code class="text-emerald-300">role</code>, <code class="text-emerald-300">statement</code>, <code class="text-emerald-300">options</code>, <code class="text-emerald-300">correctAnswerIndex</code>, <code class="text-emerald-300">lawArticles</code>, <code class="text-emerald-300">explanation</code>.
-          </p>
-          <textarea id="jsonImportArea" rows="9" placeholder='Cole aqui o array JSON de questões...'
+          <h3 class="font-bold text-white text-sm">Importar / Exportar JSON</h3>
+          <textarea id="jsonImportArea" rows="9" placeholder='Cole aqui um array JSON de questões...'
             class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white font-mono"></textarea>
           <div class="flex gap-2 flex-wrap">
             <button onclick="handleImportJson()" class="px-4 py-2 rounded-xl text-xs font-bold bg-sky-500 hover:bg-sky-400 text-slate-950">
-              Importar & Enviar para Planilha
+              Importar JSON
             </button>
             <button onclick="handleExportJson()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">
               Exportar JSON Atual
@@ -289,7 +283,7 @@ ERRADO</textarea>
         </div>
       </div>
 
-      <!-- ADMIN TAB 3: BÔNUS SEMANAL -->
+      <!-- ADMIN TAB 3: BÔNUS SEMANAL (OCULTO PARA ASSINANTES ATÉ ATIVAR) -->
       <div id="adminTabBonus" class="hidden grid-cols-1 lg:grid-cols-12 gap-6">
         <form onsubmit="handleSaveWeeklyBonus(event)" class="lg:col-span-6 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-3">
           <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -452,7 +446,7 @@ ERRADO</textarea>
         </div>
       </div>
 
-      <!-- BÔNUS DA SEMANA -->
+      <!-- BÔNUS DA SEMANA (SÓ EXIBE SE ESTIVER ATIVO NO ADMIN E PARA ALUNO DA TRILHA) -->
       <div id="weeklyBonusBanner" class="hidden bg-gradient-to-r from-indigo-950/90 via-slate-900 to-emerald-950/60 border border-indigo-500/40 rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div class="space-y-1">
           <div class="flex items-center gap-2 flex-wrap">
@@ -767,7 +761,7 @@ ERRADO</textarea>
             <div class="text-2xl font-extrabold text-white mt-1">6 Meses</div>
             <p class="text-xs text-slate-400 mt-1">Ideal para editais em andamento e reta final.</p>
           </div>
-          <a id="linkYampi6m" href="#" target="_blank" rel="noopener noreferrer" onclick="handleCheckoutClick(event)"
+          <a id="linkYampi6m" href="#" target="_blank" rel="noopener" onclick="handleCheckoutClick(event, '6 Meses')"
             class="w-full text-center py-2.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white transition">
             Assinar 6 Meses
           </a>
@@ -779,7 +773,7 @@ ERRADO</textarea>
             <div class="text-2xl font-extrabold text-white mt-1">12 Meses</div>
             <p class="text-xs text-slate-400 mt-1">Ciclo completo de preparação + atualizações contínuas.</p>
           </div>
-          <a id="linkYampi12m" href="#" target="_blank" rel="noopener noreferrer" onclick="handleCheckoutClick(event)"
+          <a id="linkYampi12m" href="#" target="_blank" rel="noopener" onclick="handleCheckoutClick(event, '12 Meses')"
             class="w-full text-center py-2.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">
             Assinar 12 Meses
           </a>
@@ -1099,13 +1093,6 @@ ERRADO</textarea>
       heartbeatTimer: null
     };
 
-    function normalizeUrlClient(raw) {
-      const val = String(raw || '').trim();
-      if (!val || val === '#') return '#';
-      if (/^https?:\/\//i.test(val)) return val;
-      return 'https://' + val.replace(/^\/+/, '');
-    }
-
     function getOrCreateDeviceId() {
       let id = localStorage.getItem('ps_device_id');
       if (!id) {
@@ -1254,7 +1241,7 @@ ERRADO</textarea>
     async function loadTracksFromBackend() {
       const statusEl = document.getElementById('tracksStatusText');
       try {
-        const res = await fetch(`${SCRIPT_URL}?action=config&_=${Date.now()}`, { cache: 'no-store' });
+        const res = await fetch(`${SCRIPT_URL}?action=config&_=${Date.now()}`);
         const data = await res.json();
         if (data && data.success && Array.isArray(data.tracks) && data.tracks.length > 0) {
           state.tracks = data.tracks;
@@ -1376,14 +1363,14 @@ ERRADO</textarea>
       const pBtn = document.getElementById('bonusBannerPdfBtn');
 
       if (cfg.videoUrl) {
-        vBtn.href = normalizeUrlClient(cfg.videoUrl);
+        vBtn.href = cfg.videoUrl;
         vBtn.classList.remove('hidden');
       } else {
         vBtn.classList.add('hidden');
       }
 
       if (cfg.materialUrl) {
-        pBtn.href = normalizeUrlClient(cfg.materialUrl);
+        pBtn.href = cfg.materialUrl;
         pBtn.classList.remove('hidden');
       } else {
         pBtn.classList.add('hidden');
@@ -1392,7 +1379,7 @@ ERRADO</textarea>
       banner.classList.remove('hidden');
     }
 
-    // ==================== VITRINE DE TRILHAS & PLANOS YAMPI ====================
+    // ==================== VITRINE DE TRILHAS ====================
     function focusIndividualTracksSelection() {
       goHome();
       const firstIndividual = state.tracks.find(t => t.id !== 'PASSAPORTE_ELITE');
@@ -1478,17 +1465,17 @@ ERRADO</textarea>
     }
 
     function openPlansForTrack(trackId) {
-      const track = (trackId && state.tracks.find(t => t.id === trackId)) || state.activeTrack || state.tracks[0];
+      const track = state.tracks.find(t => t.id === trackId) || state.tracks[0];
       document.getElementById('planModalTitle').textContent = `Acesso — ${track ? track.name : 'PrepSimulados'}`;
       document.getElementById('planModalDesc').textContent = track && track.highlights && track.highlights.length
         ? `Foco em: ${track.highlights.join(' • ')}. Escolha o ciclo semestral (6 meses) ou anual (12 meses).`
         : 'Escolha o plano semestral (6 meses) ou anual (12 meses).';
 
-      const a6 = document.getElementById('linkYampi6m');
-      const a12 = document.getElementById('linkYampi12m');
-      a6.href = track ? normalizeUrlClient(track.checkout6m) : '#';
-      a12.href = track ? normalizeUrlClient(track.checkout12m) : '#';
+      const l6 = (track && track.checkout6m && track.checkout6m !== '#') ? track.checkout6m : '#';
+      const l12 = (track && track.checkout12m && track.checkout12m !== '#') ? track.checkout12m : '#';
 
+      document.getElementById('linkYampi6m').href = l6;
+      document.getElementById('linkYampi12m').href = l12;
       openModal('plansModal');
     }
 
@@ -1496,10 +1483,11 @@ ERRADO</textarea>
       openPlansForTrack(state.activeTrack ? state.activeTrack.id : null);
     }
 
-    function handleCheckoutClick(e) {
-      const href = (e.currentTarget.getAttribute('href') || '').trim();
+    function handleCheckoutClick(e, planLabel) {
+      const href = e.currentTarget.getAttribute('href');
       if (!href || href === '#') {
         e.preventDefault();
+        showToast(`Link da Yampi (${planLabel}) ainda não configurado. Cadastre na Yampi e cole no Painel Admin!`, true);
       }
     }
 
@@ -1656,7 +1644,7 @@ ERRADO</textarea>
 
       let list = [];
       try {
-        const res = await fetch(`${SCRIPT_URL}?action=list&track=${encodeURIComponent(track.id)}&_=${Date.now()}`, { cache: 'no-store' });
+        const res = await fetch(`${SCRIPT_URL}?action=list&track=${encodeURIComponent(track.id)}&_=${Date.now()}`);
         const data = await res.json();
         if (Array.isArray(data) && data.length > 0) list = data;
       } catch (_) {}
@@ -2049,7 +2037,7 @@ ERRADO</textarea>
       const key = getStudentKey();
       if (!key) return;
       try {
-        const res = await fetch(`${SCRIPT_URL}?action=student_stats&studentKey=${encodeURIComponent(key)}&_=${Date.now()}`, { cache: 'no-store' });
+        const res = await fetch(`${SCRIPT_URL}?action=student_stats&studentKey=${encodeURIComponent(key)}&_=${Date.now()}`);
         const data = await res.json();
         if (data && data.success && Array.isArray(data.items)) {
           const map = new Map();
@@ -2753,7 +2741,7 @@ ERRADO</textarea>
       }
     }
 
-    // ==================== ATIVAÇÃO DE ALUNO ====================
+    // ==================== ATIVAÇÃO DE ALUNO (E-MAIL + CPF OBRIGATÓRIOS) ====================
     function openStudentModal() {
       document.getElementById('studentAuthMsg').classList.add('hidden');
       if (state.studentSession) {
@@ -2792,7 +2780,7 @@ ERRADO</textarea>
 
       try {
         const url = `${SCRIPT_URL}?action=validate&email=${encodeURIComponent(email)}&cpf=${encodeURIComponent(cpf)}&deviceId=${encodeURIComponent(state.deviceId)}&_=${Date.now()}`;
-        const res = await fetch(url, { cache: 'no-store' });
+        const res = await fetch(url);
         const data = await res.json();
 
         if (data && data.allowed) {
@@ -2878,7 +2866,7 @@ ERRADO</textarea>
               ${t.statusBadge ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">${escapeHtml(t.statusBadge)}</span>` : ''}
             </div>
             <p class="text-[11px] text-emerald-300">Destaques: ${(t.highlights || []).join(', ') || '—'}</p>
-            <p class="text-[11px] text-slate-400">6m: ${escapeHtml(normalizeUrlClient(t.checkout6m))} • 12m: ${escapeHtml(normalizeUrlClient(t.checkout12m))}</p>
+            <p class="text-[11px] text-slate-400">6m: ${escapeHtml(t.checkout6m || '#')} • 12m: ${escapeHtml(t.checkout12m || '#')}</p>
           </div>
           <button onclick='editTrackInForm(${JSON.stringify(t.id)})'
             class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 shrink-0">
@@ -2897,8 +2885,8 @@ ERRADO</textarea>
       document.getElementById('trkBadge').value = t.statusBadge || '';
       document.getElementById('trkOtherRoles').value = t.otherRoles || '';
       document.getElementById('trkDesc').value = t.description || '';
-      document.getElementById('trkYampi6').value = t.checkout6m && t.checkout6m !== '#' ? t.checkout6m : '';
-      document.getElementById('trkYampi12').value = t.checkout12m && t.checkout12m !== '#' ? t.checkout12m : '';
+      document.getElementById('trkYampi6').value = t.checkout6m || '';
+      document.getElementById('trkYampi12').value = t.checkout12m || '';
       switchAdminTab('tracks');
       showToast(`Editando "${t.name}"`);
     }
@@ -2917,8 +2905,8 @@ ERRADO</textarea>
         statusBadge: document.getElementById('trkBadge').value.trim(),
         otherRoles: document.getElementById('trkOtherRoles').value.trim(),
         description: document.getElementById('trkDesc').value.trim(),
-        checkout6m: normalizeUrlClient(document.getElementById('trkYampi6').value.trim()),
-        checkout12m: normalizeUrlClient(document.getElementById('trkYampi12').value.trim())
+        checkout6m: document.getElementById('trkYampi6').value.trim() || '#',
+        checkout12m: document.getElementById('trkYampi12').value.trim() || '#'
       };
 
       try {
@@ -2928,11 +2916,10 @@ ERRADO</textarea>
           body: JSON.stringify({ action: 'save_track', track: trackObj })
         });
         const data = await res.json();
-        if (data && data.success) {
-          const saved = data.track || trackObj;
-          const idx = state.tracks.findIndex(x => x.id === saved.id);
-          if (idx >= 0) state.tracks[idx] = saved;
-          else state.tracks.push(saved);
+        if (data && data.success && data.track) {
+          const idx = state.tracks.findIndex(x => x.id === data.track.id);
+          if (idx >= 0) state.tracks[idx] = data.track;
+          else state.tracks.push(data.track);
           renderTracksGrid();
           renderAdminTracks();
           populateTrackSelects();
@@ -2993,7 +2980,7 @@ ERRADO</textarea>
       document.getElementById('qExplanation').value = '';
     }
 
-    async function handleImportJson() {
+    function handleImportJson() {
       const raw = document.getElementById('jsonImportArea').value.trim();
       if (!raw) return;
       try {
@@ -3022,28 +3009,9 @@ ERRADO</textarea>
             createdAt: x.createdAt || new Date().toISOString()
           };
         });
-
-        if (!normalized.length) {
-          showToast('Nenhuma questão válida encontrada no JSON.', true);
-          return;
-        }
-
         state.questions.push(...normalized);
         localStorage.setItem('ps_local_questions', JSON.stringify(state.questions));
-
-        try {
-          const res = await fetch(SCRIPT_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ track, questions: normalized })
-          });
-          const data = await res.json();
-          const inserted = data && (data.count ?? data.inserted ?? normalized.length);
-          showToast(`${normalized.length} questão(ões) importada(s) e ${inserted} gravada(s) na planilha!`);
-          document.getElementById('jsonImportArea').value = '';
-        } catch (_) {
-          showToast(`${normalized.length} questão(ões) salvas localmente. Clique em Sincronizar para enviar à planilha.`, true);
-        }
+        showToast(`${normalized.length} questão(ões) importada(s)! Clique em Sincronizar para enviar à planilha.`);
       } catch (_) {
         showToast('JSON inválido. Verifique a sintaxe.', true);
       }
