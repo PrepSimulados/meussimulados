@@ -128,7 +128,7 @@ ERRADO</textarea></div>
     <div class="page-head"><div><div class="eyebrow">Banco de questões</div><h1>Questões comentadas</h1><p>Responda, confira a fundamentação e acompanhe seu desempenho.</p></div><span class="badge green-b">Trilha: Polícia Militar & BM</span></div>
     <div class="toolbar" style="margin-bottom:12px"><select id="qDiscipline" style="max-width:245px"><option>Direito Constitucional</option><option>Direito Penal Militar</option><option>Direito Administrativo</option></select><select id="qMode" style="max-width:190px"><option>Todas as questões</option><option>Retestar erros primeiro</option></select></div>
     <div class="question" id="practiceQuestion"><div class="q-meta"><span class="badge blue-b">DIREITO CONSTITUCIONAL</span><span class="badge">Direitos fundamentais</span><span class="badge">CFO PM</span></div><h3>Os direitos e garantias fundamentais previstos na Constituição Federal possuem aplicação imediata, conforme disposição expressa do texto constitucional.</h3><div class="answers" id="practiceAnswers"><button class="answer" data-answer="0">A) Certo</button><button class="answer" data-answer="1">B) Errado</button></div><div class="explanation" id="practiceExplanation"><b class="green">Resposta correta: Certo.</b><br>O art. 5º, § 1º, da Constituição Federal determina que as normas definidoras dos direitos e garantias fundamentais têm aplicação imediata.</div></div>
-    <div class="toolbar"><button class="btn" id="saveForReview">☆ Marcar para revisar</button><span class="muted" id="practiceFeedback" style="font-size:11px;align-self:center">Sua primeira resposta alimenta o CRM e, se errada, o Caderno de Erros.</span></div>
+    <div class="toolbar"><button class="btn" id="saveForReview">☆ Marcar para revisar</button><button class="btn primary" id="practiceNext">Próxima questão →</button><span class="muted" id="practiceFeedback" style="font-size:11px;align-self:center">Sua primeira resposta alimenta o CRM e, se errada, o Caderno de Erros.</span></div>
   </section>
 
   <section class="view" id="view-simulations">
@@ -182,7 +182,7 @@ ERRADO</textarea></div>
 <div class="toast" id="toast"></div>
 <div class="modal hidden" id="dailyGoalModal"><div class="modal-backdrop" data-close-goal></div><div class="modal-card" style="max-width:520px"><div class="section-title"><div><div class="eyebrow">Personalização</div><h3>Meta diária de estudo</h3></div><button class="btn" data-close-goal>✕</button></div><p class="muted" style="margin:0 0 14px">Defina quantos minutos você deseja estudar por dia. A meta fica vinculada à sua conta e será usada no painel e no planejamento.</p><div class="form-grid"><div class="field"><label>Minutos por dia</label><select id="dailyGoalSelect"><option value="30">30 minutos</option><option value="45">45 minutos</option><option value="60">60 minutos</option><option value="90">90 minutos</option><option value="120">120 minutos</option><option value="150">150 minutos</option><option value="180">180 minutos</option><option value="240">240 minutos</option></select></div></div><div id="dailyGoalFeedback" class="notice hidden" style="margin-top:12px"></div><div class="toolbar" style="margin-top:14px"><span style="flex:1"></span><button class="btn" data-close-goal>Cancelar</button><button class="btn primary" id="saveDailyGoal">Salvar meta</button></div></div></div>
 <script>
-const DEFAULT_API_ENDPOINT='https://script.google.com/macros/s/AKfycbx_-lKNf-fl_GFMqjhZSJkqGY87KWzZ2UEbxlVBxv9QtAqGycCDp-ExNSbV4P8nDjXUNA/exec';
+const DEFAULT_API_ENDPOINT='https://script.google.com/macros/s/AKfycbxDAed2MlL5F9YwZ1mX4ev1OpC-ATB3PP6Pzw2TK8kP4F6w6n9hUqtd0XFZdr-U4icP9g/exec';
 const $=id=>document.getElementById(id);const TODAY=new Date().toISOString().slice(0,10);
 const state={dailyGoalMinutes:120,questionBank:[],studentSession:null,realCrm:[],studentDevices:[],pendingDeviceVerification:null,realStudentSession:false,currentView:'dashboard',admin:false,materialsPublished:false,activeSession:true,activeSessionDevice:'desktop',latestSim:null,knownDevice:'desktop',trustedDays:30,questionAnswered:false,practiceCorrect:false,selectedAnswer:null,errorFilter:'PENDING',planTab:'overview',contentDisc:'Direito Constitucional',sim:{running:false,idx:0,answers:{},marked:new Set(),remaining:1800,timer:null},sessions:[{id:'s1',discipline:'Direito Constitucional',topic:'Direitos fundamentais',minutes:50,date:TODAY},{id:'s2',discipline:'Direito Penal Militar',topic:'Aplicação da lei penal militar',minutes:35,date:TODAY}],topics:{'Direito Constitucional':[{name:'Direitos e garantias fundamentais',done:true},{name:'Organização do Estado',done:true},{name:'Organização dos Poderes',done:false},{name:'Controle de constitucionalidade',done:false}],'Direito Penal Militar':[{name:'Aplicação da lei penal militar',done:true},{name:'Crime militar',done:false},{name:'Penas militares',done:false}],'Direito Administrativo':[{name:'Princípios administrativos',done:false},{name:'Atos administrativos',done:false}]},agenda:[{id:1,discipline:'Direito Constitucional',topic:'Direitos fundamentais',due:'Atrasada · 1 dia',status:'late'},{id:2,discipline:'Direito Penal Militar',topic:'Aplicação da lei penal militar',due:'Hoje',status:'today'},{id:3,discipline:'Direito Constitucional',topic:'Organização do Estado',due:'Hoje',status:'today'},{id:4,discipline:'Direito Administrativo',topic:'Princípios administrativos',due:'Amanhã',status:'next'}],pipeline:[{name:'Direito Administrativo',stage:0,pct:0,accuracy:0,reviews:0},{name:'Direito Constitucional',stage:1,pct:50,accuracy:74,reviews:1},{name:'Direito Penal Militar',stage:2,pct:100,accuracy:82,reviews:3},{name:'Direito Processual Penal',stage:3,pct:100,accuracy:91,reviews:5}],errors:[{id:'e1',discipline:'Direito Penal Militar',topic:'Crime militar',q:'A aplicação da lei penal militar no tempo obedece, em regra, ao princípio da retroatividade da lei mais gravosa.',status:'PENDING',count:2},{id:'e2',discipline:'Direito Constitucional',topic:'Direitos fundamentais',q:'As normas definidoras dos direitos e garantias fundamentais possuem aplicação imediata.',status:'PENDING',count:1},{id:'e3',discipline:'Direito Administrativo',topic:'Atos administrativos',q:'A anulação de ato administrativo decorre de critérios de conveniência e oportunidade.',status:'PENDING',count:1},{id:'e4',discipline:'Direito Constitucional',topic:'Organização do Estado',q:'A República Federativa do Brasil é formada pela união indissolúvel dos Estados, Municípios e Distrito Federal.',status:'LEARNED',count:1}],devices:[{id:'desktop',name:'Computador atual',icon:'🖥️',browser:'Chrome · Windows',last:'Agora',trusted:27,active:true},{id:'notebook',name:'Notebook pessoal',icon:'💻',browser:'Firefox · Windows',last:'Há 2 dias',trusted:22,active:false},{id:'phone',name:'Celular',icon:'📱',browser:'Safari · iOS',last:'Há 5 horas',trusted:29,active:false}],security:[{t:'Hoje, 20:42',msg:'Sessão iniciada neste computador',type:'ok'},{t:'Hoje, 18:16',msg:'Tentativa simultânea bloqueada em outro aparelho',type:'warn'},{t:'Há 3 dias',msg:'Atividade sincronizada com o CRM',type:'ok'}],adminSecurity:{activeSessions:1,trustedDevices:3,blockedAttempts:2,otpSent:4},materials:[{id:'m1',title:'Revisão de Direitos Fundamentais',type:'youtube',desc:'Aula complementar · 42 minutos',week:'Semana 01',icon:'▶️'},{id:'m2',title:'Mapa mental — Constituição Federal',type:'pdf',desc:'Resumo em PDF para revisão',week:'Semana 01',icon:'📄'},{id:'m3',title:'Quadro comparativo de competências',type:'html',desc:'Página interativa complementar',week:'Bônus',icon:'🌐'}]};
 const simQuestions=([
@@ -223,7 +223,68 @@ function stageData(){return state.pipeline.map(p=>{let topics=state.topics[p.nam
 function renderPipeline(){let data=stageData(),names=['Não iniciado','Estudando','Em revisão','Dominado'],colors=['#26354a','#29336a','#5e461e','#164d3b'];$('pipelineBoard').innerHTML=names.map((n,i)=>`<div class="kan-col"><div class="kan-head" style="background:${colors[i]};color:#d8e4f2">${n} <span style="opacity:.7">· ${data.filter(p=>p.stage===i).length}</span></div>${data.filter(p=>p.stage===i).map(p=>`<div class="kan-item"><b>${p.name}</b><small>${p.pct}% conteúdo · ${p.reviews} revisões · ${p.accuracy}% acerto</small><div class="progress"><i style="width:${p.pct}%"></i></div><button class="btn" style="margin-top:8px" data-pipe="${p.name}">Ver detalhes</button></div>`).join('')||'<div class="empty">Nenhuma disciplina</div>'}</div>`).join('');document.querySelectorAll('[data-pipe]').forEach(b=>b.addEventListener('click',()=>{let p=stageData().find(x=>x.name===b.dataset.pipe);toast(`${p.name}: ${p.pct}% do conteúdo, ${p.reviews} revisões e ${p.accuracy}% de acerto.`)}))}
 let errFilter='PENDING';function renderErrors(){let items=state.errors.filter(e=>errFilter==='ALL'||e.status===errFilter);$('errorList').innerHTML=items.length?items.map(e=>`<div class="question"><div class="section-title"><div><span class="badge blue-b">${e.discipline}</span> <span class="badge">${e.topic}</span></div><span class="badge ${e.status==='PENDING'?'red-b':'green-b'}">${e.status==='PENDING'?'Pendente':'Aprendida'}</span></div><p style="font-size:12px;line-height:1.7">${e.q}</p><div class="muted" style="font-size:10px;margin:8px 0">${e.count} registro(s) de erro · Histórico preservado</div>${e.status==='PENDING'?`<button class="btn primary" data-learn="${e.id}">Marcar como aprendida</button>`:''}</div>`).join(''):'<div class="empty">Nenhuma questão nesta categoria.</div>';document.querySelectorAll('[data-learn]').forEach(b=>b.addEventListener('click',async()=>{let e=state.errors.find(x=>x.id===b.dataset.learn);if(!e)return;const old=e.status;e.status='LEARNED';try{if(state.realStudentSession){const data=await qbPost(qbStudentPayload('mark_wrong_question',{id:e.id,status:'REVIEWED'}));if(!data?.success)throw new Error(data?.error||'Falha ao atualizar o Caderno de Erros.');}renderErrors();$('errorBadge').textContent=state.errors.filter(x=>x.status==='PENDING').length;toast('Questão marcada como aprendida.');}catch(err){e.status=old;renderErrors();toast('Não foi possível salvar no servidor: '+err.message);}}));$('errorCount').textContent=state.errors.filter(e=>e.status==='PENDING').length+' pendentes'}
 document.querySelectorAll('[data-error-filter]').forEach(b=>b.addEventListener('click',()=>{errFilter=b.dataset.errorFilter;document.querySelectorAll('[data-error-filter]').forEach(x=>x.classList.toggle('active',x===b));renderErrors()}));
-$('practiceAnswers').querySelectorAll('[data-answer]').forEach(b=>b.addEventListener('click',()=>{if(state.questionAnswered)return;state.questionAnswered=true;state.practiceCorrect=Number(b.dataset.answer)===0;state.selectedAnswer=Number(b.dataset.answer);$('practiceAnswers').querySelectorAll('button').forEach(x=>{x.disabled=true;if(Number(x.dataset.answer)===0)x.classList.add('correct');else if(x===b&&!state.practiceCorrect)x.classList.add('wrong')});$('practiceExplanation').classList.add('show');$('practiceFeedback').textContent=state.practiceCorrect?'Acerto registrado na primeira tentativa.':'Erro registrado e adicionado ao Caderno de Erros.';if(!state.practiceCorrect){state.errors.unshift({id:'e'+Date.now(),discipline:'Direito Constitucional',topic:'Direitos fundamentais',q:'Os direitos e garantias fundamentais possuem aplicação imediata?',status:'PENDING',count:1});$('errorBadge').textContent=state.errors.filter(e=>e.status==='PENDING').length;renderErrors()}toast('Resposta registrada na demonstração.') }));$('saveForReview').addEventListener('click',()=>toast('Questão marcada para revisão.'));
+let practiceQuestions=[];
+let practiceIndex=0;
+let practiceAnswered=false;
+
+function mapPracticeQuestion(q){
+  return {id:String(q.id||('demo_'+Date.now()+'_'+Math.random().toString(36).slice(2,5))),
+    track:String(q.track||state.studentSession?.track||'POLICIAL_MILITAR_BM'),
+    discipline:String(q.discipline||'GERAL'),topic:String(q.topic||''),statement:String(q.statement||q.q||''),
+    options:Array.isArray(q.options)?q.options:(Array.isArray(q.a)?q.a:['CERTO','ERRADO'])};
+}
+function practicePool(){
+  if(state.realStudentSession && practiceQuestions.length)return practiceQuestions;
+  return simQuestions.slice(0,5).map(mapPracticeQuestion);
+}
+function renderPracticeQuestion(){
+  const pool=practicePool(); if(!pool.length){$('practiceQuestion').innerHTML='<div class="empty">Nenhuma questão disponível para esta trilha.</div>';return;}
+  if(practiceIndex>=pool.length)practiceIndex=0;
+  const q=pool[practiceIndex]; practiceAnswered=false;
+  $('practiceQuestion').querySelector('.q-meta').innerHTML=`<span class="badge blue-b">${qbEscape(q.discipline)}</span><span class="badge">${qbEscape(q.topic||'Sem tópico')}</span><span class="badge">${qbEscape(q.track)}</span>`;
+  $('practiceQuestion').querySelector('h3').textContent=q.statement;
+  $('practiceAnswers').innerHTML=q.options.map((a,i)=>`<button class="answer" data-answer="${i}">${String.fromCharCode(65+i)}) ${qbEscape(a)}</button>`).join('');
+  $('practiceExplanation').classList.remove('show');
+  $('practiceExplanation').innerHTML='';
+  $('practiceFeedback').textContent=`Questão ${practiceIndex+1} de ${pool.length}.`;
+  $('practiceNext').disabled=true;
+  document.querySelectorAll('#practiceAnswers [data-answer]').forEach(b=>b.addEventListener('click',()=>submitPracticeAnswer(Number(b.dataset.answer))));
+}
+async function submitPracticeAnswer(selectedIndex){
+  if(practiceAnswered)return;
+  const q=practicePool()[practiceIndex]; if(!q)return;
+  practiceAnswered=true;
+  $('practiceAnswers').querySelectorAll('button').forEach(x=>x.disabled=true);
+  try{
+    if(state.realStudentSession){
+      const data=await qbPost(qbStudentPayload('answer_question',{
+        trackId:String(q.track||state.studentSession.track).toUpperCase(),
+        questionId:String(q.id),selectedIndex,attemptId:'att_practice_'+Date.now()+'_'+Math.random().toString(36).slice(2,8)
+      }));
+      if(!data?.success)throw new Error(data?.error||'Não foi possível registrar a resposta.');
+      const correct=Number(data.correctAnswerIndex);
+      $('practiceAnswers').querySelectorAll('button').forEach(x=>{if(Number(x.dataset.answer)===correct)x.classList.add('correct');else if(Number(x.dataset.answer)===selectedIndex&&!data.isCorrect)x.classList.add('wrong')});
+      $('practiceExplanation').innerHTML=`<b class="${data.isCorrect?'green':'red-text'}">${data.isCorrect?'Resposta correta.':'Resposta incorreta.'}</b>${data.explanation?'<br>'+qbEscape(data.explanation):''}${data.lawArticles?'<br><span class="muted">'+qbEscape(data.lawArticles)+'</span>':''}`;
+      $('practiceFeedback').textContent=data.isCorrect?'Acerto registrado no servidor.':'Erro registrado no servidor e encaminhado ao Caderno de Erros.';
+      $('apiSyncStatus').textContent='Resposta registrada no servidor · CRM e Caderno atualizados';
+      $('apiSyncBadge').textContent='API';$('apiSyncBadge').className='badge green-b';
+    }else{
+      const correct=0; const ok=selectedIndex===correct;
+      $('practiceAnswers').querySelectorAll('button').forEach(x=>{if(Number(x.dataset.answer)===correct)x.classList.add('correct');else if(Number(x.dataset.answer)===selectedIndex&&!ok)x.classList.add('wrong')});
+      $('practiceExplanation').innerHTML=`<b class="${ok?'green':'red-text'}">${ok?'Resposta correta.':'Resposta incorreta.'}</b><br>Resposta demonstrativa.`;
+      $('practiceFeedback').textContent=ok?'Acerto registrado na demonstração.':'Erro registrado na demonstração.';
+    }
+    $('practiceExplanation').classList.add('show');$('practiceNext').disabled=false;
+  }catch(err){
+    practiceAnswered=false;
+    $('practiceAnswers').querySelectorAll('button').forEach(x=>x.disabled=false);
+    toast('Não foi possível registrar a resposta: '+err.message);
+  }
+}
+$('practiceNext').addEventListener('click',()=>{practiceIndex++;renderPracticeQuestion()});
+$('qDiscipline').addEventListener('change',()=>{if(state.realStudentSession){const d=$('qDiscipline').value.toUpperCase();const all=practiceQuestions.filter(q=>q.discipline.toUpperCase()===d);practiceIndex=0;practiceQuestions=all.length?all:practiceQuestions;renderPracticeQuestion();}});
+$('saveForReview').addEventListener('click',()=>toast('Questão marcada para revisão.'));
+renderPracticeQuestion();
 let simTimer=null;
 function getEligibleSimQuestions(){let pool=simQuestions.slice();const track=$('simTrack').value;const disc=$('simDisc').value;if(track!=='ALL')pool=pool.filter(q=>q.track===track);if(disc!=='ALL')pool=pool.filter(q=>q.d===disc);return pool;}
 function populateSimDisciplines(){const pool=simQuestions.filter(q=>$('simTrack').value==='ALL'||q.track===$('simTrack').value);const current=$('simDisc').value;const names=[...new Set(pool.map(q=>q.d))].sort((a,b)=>a.localeCompare(b,'pt-BR'));$('simDisc').innerHTML='<option value="ALL">Todas as disciplinas</option>'+names.map(n=>`<option value="${n.replace(/"/g,'&quot;')}">${n}</option>`).join('');if(names.includes(current))$('simDisc').value=current;}
@@ -271,6 +332,19 @@ async function loadDailyGoal(){
 $('changeDailyGoal').addEventListener('click',openDailyGoalModal);
 $('saveDailyGoal').addEventListener('click',saveDailyGoal);
 document.querySelectorAll('[data-close-goal]').forEach(el=>el.addEventListener('click',closeDailyGoalModal));
+async function loadRealPracticeQuestions(){
+  if(!state.realStudentSession)return;
+  const track=state.studentSession.track||'POLICIAL_MILITAR_BM';
+  try{
+    const data=await qbPost(qbStudentPayload('get_questions',{trackId:track}));
+    if(data?.success&&Array.isArray(data.items)){
+      practiceQuestions=data.items.map(mapPracticeQuestion);
+      practiceIndex=0; renderPracticeQuestion();
+      const names=[...new Set(practiceQuestions.map(q=>q.discipline))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+      $('qDiscipline').innerHTML=names.map(n=>`<option value="${qbEscape(n)}">${qbEscape(n)}</option>`).join('')||'<option>GERAL</option>';
+    }
+  }catch(err){toast('Não foi possível carregar as questões reais: '+err.message);}
+}
 async function loadRealStudentData(){
   if(!state.realStudentSession)return false;
   try{
@@ -290,6 +364,7 @@ async function loadRealStudentData(){
     if(wrong?.success){state.errors=(wrong.items||[]).map(x=>({id:x.id,discipline:x.discipline,topic:x.topic,q:x.question||x.statement||'',status:x.status==='REVIEWED'?'LEARNED':'PENDING',count:Number(x.wrongCount||1)}));}
     if(pipeline?.success&&Array.isArray(pipeline.items)){state.pipeline=pipeline.items.map(x=>({name:x.name,stage:x.stage,pct:x.pct,accuracy:x.accuracy,reviews:x.reviews}));}
     await loadDailyGoal();
+    await loadRealPracticeQuestions();
     renderPlanner();renderTopics();renderAgenda();renderPipeline();renderErrors();renderDash();
     $('apiSyncStatus').textContent=`Dados reais sincronizados · ${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`;
     $('apiSyncBadge').textContent='API';$('apiSyncBadge').className='badge green-b';
@@ -340,7 +415,15 @@ async function finishSim(auto){
     const track=state.studentSession.track||$('simTrack').value;
     const payload=qbStudentPayload('simulation_submit',{simId:state.sim.simId||('sim_'+Date.now()),trackId:track,title:'Simulado PrepSimulados',answers,elapsedSeconds:Number(state.latestSim.elapsed||0)*60});
     const data=await qbPost(payload);if(!data?.success)throw new Error(data?.error||'Resultado não aceito pelo servidor.');
-    state.latestSim={...state.latestSim,pct:Number(data.result?.scorePct??state.latestSim.pct),hits:Number(data.result?.hits??state.latestSim.hits),wrong:Number(data.result?.wrong??state.latestSim.wrong),blank:Number(data.result?.blank??state.latestSim.blank)};
+    state.latestSim={...state.latestSim,pct:Number(data.result?.scorePct??state.latestSim.pct),hits:Number(data.result?.hits??state.latestSim.hits),wrong:Number(data.result?.wrong??state.latestSim.wrong),blank:Number(data.result?.blank??state.latestSim.blank),total:Number(data.result?.total??state.latestSim.total)};
+    $('resultPct').textContent=state.latestSim.pct+'%';
+    $('resultHits').textContent=state.latestSim.hits+'/'+state.latestSim.total;
+    $('resultTime').textContent=state.latestSim.elapsed+' min';
+    if(Array.isArray(data.detail)){
+      const by={};
+      state.sim.questions.forEach((q,i)=>{const a=data.detail.find(x=>String(x.questionId)===String(q.id));const sel=a?Number(a.selectedIndex):-1;const correct=undefined;if(!by[q.d])by[q.d]={total:0,hits:0,wrong:0,blank:0};by[q.d].total++;if(sel<0)by[q.d].blank++;});
+      // O detalhamento exato fica no servidor; os KPIs acima são a fonte autoritativa.
+    }
     $('resultSummary').textContent='Resultado corrigido e persistido pelo servidor. Questões erradas/em branco foram encaminhadas ao Caderno de Erros.';
     $('apiSyncStatus').textContent='Simulado corrigido no servidor · CRM e Caderno atualizados';$('apiSyncBadge').textContent='API';$('apiSyncBadge').className='badge green-b';
   }catch(err){$('resultSummary').textContent='Resultado local concluído, mas a persistência no servidor falhou: '+err.message;$('apiSyncBadge').textContent='PENDENTE';$('apiSyncBadge').className='badge amber-b';}
